@@ -3,7 +3,7 @@ import json
 
 from flask import Flask, request
 
-from gamestate import GameState
+from gamestate import GameState, GameStateBuilder
 from iAgent import IAgent
 from agent_based.agent import Agent
 from rule_based.agent import RuleBasedAgent
@@ -74,18 +74,21 @@ def main(agent: IAgent, port: int, args: Namespace):
 
         @app.post("/start")
         def on_start():
-            game_state = GameState(request.get_json())
+            gs_builder = GameStateBuilder(request.get_json())
+            game_state = gs_builder.for_snake()
             agent.start(game_state)
             return "ok"
 
         @app.post("/move")
         def on_move():
-            game_state = GameState(request.get_json())
+            gs_builder = GameStateBuilder(request.get_json())
+            game_state = gs_builder.for_snake()
             return {"move": agent.move(game_state)}
 
         @app.post("/end")
         def on_end():
-            game_state = GameState(request.get_json())
+            gs_builder = GameStateBuilder(request.get_json())
+            game_state = gs_builder.for_snake()
             agent.end(game_state)
             return "ok"
 

@@ -72,10 +72,12 @@ class SnakeState:
         self.head = Vector.fd(snake["head"])
         self.length = snake["length"]
         self.elimination = Elimination(snake["elimination"]) if "elimination" in snake else None
+
+    def __str__(self) -> str:
+        return f"<id: {self.id}, name: {self.name}, health: {self.health}, head: {self.head.__str__()}, length: {self.length}, elimination: {self.elimination.__str__()}>"
         
 
 class BoardState:
-    you: SnakeState
     height: int
     width: int
     food: List[Vector]
@@ -83,38 +85,46 @@ class BoardState:
     snakes: List[SnakeState]
     size: Vector
 
-    def __init__(self, you: SnakeState, board: Dict):
-        self.you = you
+    def __init__(self, board: Dict):
         self.height = board["height"]
         self.width = board["width"]
         self.food = [Vector.fd(vd) for vd in board["food"]]
         self.hazards = [Vector.fd(vd) for vd in board["hazards"]]
         self.snakes = [SnakeState(sd) for sd in board["snakes"]]
-
-    def map(self) -> List[List[MapType]]:
-        mapped: List[List[MapType]] = [[MapType.EMPTY for _ in range(self.width)] for _ in range(self.height)]
-        for food in self.food:
-            mapped[food.y][food.x] = MapType.FOOD
-        for hazard in self.hazards:
-            mapped[hazard.y][hazard.x] = MapType.HAZARD
-        for snake in self.snakes:
-            if snake.id != self.you.id:
-                mapped[snake.head.y][snake.head.x] = MapType.SNAKE_HEAD
-            for segment in snake.body[1:]:
-                mapped[segment.y][segment.x] = MapType.SNAKE_BODY
-        return mapped
         
-class GameState:
+
+class GameStateBuilder:
+    state: Dict
+
+    id: str
+    turn: int
+    board: BoardState
+
+    def __init__(self, state: Dict) -> None:
+        self.state = state
+        self.id = state["game"]["id"]
+        self.turn = state["turn"]
+        self.board = BoardState(state["board"])
+        
+    def for_snake(self, snake_id: int | None = None) -> GameState:
+        if snake_id is None:
+            you = SnakeState(self.state["you"])
+        else:
+            you = [s for s in self.board.snakes if s.id == f"snake-{snake_id}"][0]
+        return GameState(self.id, self.turn, self.board, you)
+
+
+class GameState(GameStateBuilder):
     id: str
     turn: int
     board: BoardState
     you: SnakeState
 
-    def __init__(self, state: Dict) -> None:
-        self.id = state["game"]["id"]
-        self.turn = state["turn"]
-        self.you = SnakeState(state["you"])
-        self.board = BoardState(self.you, state["board"])
+    def __init__(self, id: str, turn: int, board: BoardState, you: SnakeState) -> None:
+        self.id = id
+        self.turn = turn
+        self.board = board
+        self.you = you
         
     def draw(self, width: int, height: int):
         image = Image.new("RGB", (width, height), "#BDB")

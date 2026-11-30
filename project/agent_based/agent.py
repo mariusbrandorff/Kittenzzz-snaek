@@ -14,7 +14,7 @@ import supersuit as ss
 import torch
 
 from agent_based.deathcallback import DeathCauseCallback
-from gamestate import GameState
+from gamestate import GameState, GameStateBuilder
 from iAgent import IAgent, InfoReturn
 
 DELTAS = ((0, 1), (1, 0), (0, -1), (-1, 0))
@@ -42,7 +42,7 @@ class Agent(IAgent):
 
     def move(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
         mv, _ = self.model.predict(prepare_observation(gamestate), deterministic=False)
-        print(mv)
+        # print(mv)
         return MOVES[int(mv)]
 
     def end(self, gamestate: GameState):
@@ -288,17 +288,18 @@ class MultiAgentEnv(ParallelEnv):
             self.game = None
     
     def _snapshot(self):
-        return {p: self._agent_state(p) for p in range(self.n_players)}
+        if self.game is None:
+            raise Exception("Game is None")
+        gs_builder = GameStateBuilder(json.loads(hisss.to_battlesnake_json(self.game, 0, include_eliminated=True)))
+
+        return {p: self._agent_state(p, gs_builder) for p in range(self.n_players)}
 
     def _player_id(self, agent: str) -> int:
         return int(agent.removeprefix("player_"))
     
-    def _agent_state(self, player_id: int):
-        if self.game is None:
-            raise Exception("Game is None")
-        return GameState(
-            json.loads(hisss.to_battlesnake_json(self.game, player=player_id, include_eliminated=True))
-        )
+    def _agent_state(self, player_id: int, gs_builder: GameStateBuilder):
+
+        return gs_builder.for_snake(player_id)
     
     def _reward_for(self, game: BattleSnakeGame, player_id: int, old_states: dict[int, GameState], old_alive: dict[int, bool], new_states: dict[int, GameState], new_alive: dict[int, bool]) -> float:
         # This will go -100 - 100 as an int, so no floating point math.
