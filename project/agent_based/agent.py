@@ -2,6 +2,7 @@ import json
 import os
 import time
 from typing import Any, Literal, SupportsFloat
+from PIL import Image
 import gymnasium as gym
 from gymnasium import spaces
 from hisss import BattleSnakeConfig, BattleSnakeGame
@@ -11,11 +12,13 @@ import numpy as np
 from pettingzoo import ParallelEnv
 from stable_baselines3 import DQN, PPO
 from stable_baselines3.common.env_util import make_vec_env
+from stable_baselines3.common.logger import configure
+from stable_baselines3.common.vec_env import VecMonitor
 import supersuit as ss
 import torch
 
-from agent_based.deathcallback import DeathCauseCallback
-from gamestate import GameState, GameStateBuilder
+from agent_based.callbacks import SnakeStatsCallback
+from gamestate import GameState, GameStateBuilder, Vector
 from iAgent import IAgent, InfoReturn
 
 DELTAS = ((0, 1), (1, 0), (0, -1), (-1, 0))
@@ -52,11 +55,19 @@ class Agent(IAgent):
     def dry(self):
         return super().dry()
 
+    def dry_step(self, game: BattleSnakeGame, gs: GameState):
+        actions, img =  super().dry_step(game, gs)
+
+        new_img = Image.new("RGB", (img.width, img.height))
+
+        return actions, new_img
 
     def train(self, steps: int):
         threads = os.cpu_count()
         if threads is None: threads = 6
         torch_threads = 2
+
+        batch_size = 256
         print(f"""
 -----------------------
 Training Model
@@ -77,13 +88,16 @@ Vec Env cpus: {threads - torch_threads}
             num_cpus=threads - torch_threads,
             base_class="stable_baselines3",
         )
+        vec_env = VecMonitor(vec_env)
 
-        model = PPO("MlpPolicy", vec_env, n_steps=256, batch_size=512, n_epochs=4,
-                    gamma=0.99, ent_coef=0.01, verbose=1, device="cpu")
+        model = PPO("MlpPolicy", vec_env, n_steps=256, batch_size=batch_size, n_epochs=4,
+                    gamma=0.99, ent_coef=0.01, verbose=0, device="cpu")
+        model.set_logger(configure("./logs", ["stdout", "csv", "tensorboard"]))
+        
         end_setup = time.perf_counter()
 
         start_learn = time.perf_counter()
-        model.learn(total_timesteps=steps, progress_bar=True, callback=DeathCauseCallback())
+        model.learn(total_timesteps=steps, progress_bar=True, callback=SnakeStatsCallback(batch_size * vec_env.num_envs))
         end_learn = time.perf_counter()
 
         model.save("battlesnake_ppo2")
@@ -97,7 +111,29 @@ Learning time: {end_learn-start_learn}
 """)
 
 
+def floodfill(blocked: set[Vector], start: Vector, size: Vector) -> set[Vector]:
+    if start in blocked:
+        return set()
+    check = [start]
+    values: set[Vector] = set()
 
+    while len(check) > 0:
+        checking = check.pop()
+        values.add(checking)
+        for dx, dy in DELTAS:
+            _x = checking.x + dx
+            _y = checking.y + dy
+            v1 = Vector(_x, _y)
+            if not (0 <= _x < size.x and 0 <= _y < size.y) or v1 in blocked or v1 in values:
+                continue
+
+            check.append(v1)
+            values.add(v1)
+
+        # if (len(check) == 0):
+        #     break
+    
+    return values
 
 def prepare_observation(state: GameState):
     board = state.board
@@ -105,11 +141,40 @@ def prepare_observation(state: GameState):
     body = state.you.body
     
     x, y = you.head.x, you.head.y
+    board_size = state.board.width * state.board.height
+
+    enemy_snakes = [snake for snake in board.snakes if snake.id != you.id]
 
     blocked = [*(body if len(body) < you.length else body[:-1])]
-    blocked += [segment for snake in board.snakes if snake.id != you.id for segment in snake.body] # Add enemies to blocked
-    safe = [0 <= x+dx < board.width and 0 <= y+dy < board.height and (x+dx,y+dy) not in blocked
-            for dx,dy in DELTAS]
+    blocked += [segment for s in enemy_snakes for segment in s.body] # Add enemies to blocked
+    blocked = set(blocked)
+
+    moves = [Vector(x+dx, y+dy) for dx, dy in DELTAS]
+
+    # Safe: 0 is safe. 0.5 danger. 1 blocked.
+    safety: list[float] = [.0, .0, .0, .0]
+    for i in range(len(moves)):
+        move = moves[i]
+        if (0 <= move.x < board.width and 0 <= move.y < board.height and (move.x,move.y) not in blocked):
+            for e in enemy_snakes:
+                if e.head == (move.x, move.y):
+                    safety[i] = 0.5
+        else:
+            safety[i] = 1.0
+
+    flood = [.0, .0, .0, .0]
+    floods: dict[Vector, set[Vector]] = {}
+    for i in range(len(moves)):
+        move = moves[i]
+        if move in blocked:
+            continue
+        key_matches = [k for k, v in floods.items() if move in v]
+        if len(key_matches) > 0:
+            flood[i] = len(floods[key_matches[0]]) / board_size
+            continue
+        fill = floodfill(blocked, move, Vector(board.width, board.height))
+        flood[i] = len(fill) / board_size
+        floods[move] = fill
     
     food_sorted = sorted(board.food, key=lambda f: you.head.distance(f))
     # Position relative to head / board size to fit into -1 to 1 float type (a percentage of how far to the board border kinda)
@@ -124,16 +189,18 @@ def prepare_observation(state: GameState):
             (e.head.x-x)/(board.width-1), 
             (e.head.y-y)/(board.height-1), 
             e.health / 100, 
-            -1 if e.length < you.length else 1 if e.length > you.length else 0
+            e.length / board_size
         )
     ]
     enemies.extend([0.0] * (12 - len(enemies)))
 
     return np.array([
-        *safe,
+        *safety,
+        *flood,
         *foods,
         *enemies,
         you.health/100,
+        you.length / board_size
     ], dtype=np.float32)
 
 class MultiAgentEnv(ParallelEnv):
@@ -168,8 +235,8 @@ class MultiAgentEnv(ParallelEnv):
         }
 
     def observation_space(self, agent: Any) -> gym.Space:
-        # 4 (safe moves) + 3*2 (3 closest foods(x,y)) + 3*4 (3 enemies(x,y,health,length(shorter, same or longer))) + 1 (health)
-        size = 4+3*2+ 3*4 + 1
+        # 4 (safe moves) + 4 (fills) + 3*2 (3 closest foods(x,y)) + 3*4 (3 enemies(x,y,health,length)) + 1 (health) + 1 (snake length)
+        size = 4 + 4 + 3*2 + 3*4 + 1 + 1
         return spaces.Box(
             -1., 1.,
             shape=(size,),
@@ -268,6 +335,7 @@ class MultiAgentEnv(ParallelEnv):
         for a in old_agents:
             p = self._player_id(a)
             if old_alive[p] and not new_alive[p]:
+                infos[a]["turns"] = self.steps
                 elim = new_states[p].you.elimination
                 if elim:
                     infos[a]["death_cause"] = elim.cause
@@ -332,6 +400,6 @@ class MultiAgentEnv(ParallelEnv):
             score = scores["death"]
 
         if (score == 0):
-            score = 1 # Snake is surviving somehow
+            score = 5 # Snake is surviving somehow
 
         return min(score, 100) / 100

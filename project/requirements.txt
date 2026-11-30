@@ -8,3 +8,4 @@ stable-baselines3==2.9.2
 supersuit==3.11.0
 tqdm==4.70.1
 rich==15.0.0
+tensorboard==2.21.0

@@ -49,15 +49,16 @@ class IAgent(ABC):
         with closing(hisss.BattleSnakeGame(config)) as game:
             frames: list[Image.Image] = []
             while not game.is_terminal():
-                actions, img = self.dry_step(game)
+                gs_builder = GameStateBuilder(json.loads(hisss.to_battlesnake_json(game, 0)))
+                gs = gs_builder.for_snake(0)
+                actions, img = self.dry_step(game, gs)
                 game.step(actions)
                 frames.append(img)
 
             frames[0].save("./test.gif", save_all=True, append_images=frames[1:], loop=0)
 
-    def dry_step(self, game: hisss.BattleSnakeGame):
-        gs_builder = GameStateBuilder(json.loads(hisss.to_battlesnake_json(game, 0)))
-        gs = gs_builder.for_snake(0)
+    def dry_step(self, game: hisss.BattleSnakeGame, gs: GameState):
+        
         img = Image.new("RGB", (IMG_WIDTH, IMG_HEIGHT))
         draw = ImageDraw.Draw(img)
         
