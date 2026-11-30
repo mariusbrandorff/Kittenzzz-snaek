@@ -1,4 +1,5 @@
 import json
+import os
 import time
 from typing import Any, Literal, SupportsFloat
 import gymnasium as gym
@@ -53,14 +54,19 @@ class Agent(IAgent):
 
 
     def train(self, steps: int):
+        threads = os.cpu_count()
+        if threads is None: threads = 6
+        torch_threads = 2
         print(f"""
 -----------------------
 Training Model
 Steps: {steps}
+Torch threads: {torch_threads}
+Vec Env cpus: {threads - torch_threads}
 -----------------------
 """)
 
-        torch.set_num_threads(2)
+        torch.set_num_threads(torch_threads)
         start_setup = time.perf_counter()
         env = MultiAgentEnv()
         env = ss.black_death_v3(env)
@@ -68,7 +74,7 @@ Steps: {steps}
         vec_env = ss.concat_vec_envs_v1(
             vec_env,
             num_vec_envs=8,
-            num_cpus=4,
+            num_cpus=threads - torch_threads,
             base_class="stable_baselines3",
         )
 
