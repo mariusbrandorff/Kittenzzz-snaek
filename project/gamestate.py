@@ -1,6 +1,6 @@
 from math import sqrt
 import random
-from typing import Dict, List
+from typing import Dict, List, Literal
 from enum import Enum
 from PIL import Image, ImageDraw
 
@@ -15,6 +15,8 @@ class Vector:
     def __eq__(self, value: object):
         if (isinstance(value, Vector)):
             return self.x == value.x and self.y == value.y # && findes ikke :( gg det skal være 'and'
+        elif (isinstance(value, tuple)):
+            return self.x == value[0] and self.y == value[1]
         return False
 
     def __hash__(self):
@@ -38,6 +40,16 @@ class MapType(Enum):
     FOOD = 4
     HAZARD = 5
 
+class Elimination:
+    cause: Literal["snake-self-collision", "wall-collision"]
+    turn: int
+    by: str | None
+
+    def __init__(self, elim: dict) -> None:
+        self.cause = elim["cause"]
+        self.turn = elim["turn"]
+        self.by = elim["by"] if "by" in elim else None
+
 class SnakeState:
     id: str
     name: str
@@ -45,6 +57,7 @@ class SnakeState:
     body: List[Vector]
     head: Vector
     length: int
+    elimination: Elimination | None
     
     @property
     def neck(self) -> Vector:
@@ -58,6 +71,7 @@ class SnakeState:
         self.body = [Vector.fd(vd) for vd in snake["body"]]
         self.head = Vector.fd(snake["head"])
         self.length = snake["length"]
+        self.elimination = Elimination(snake["elimination"]) if "elimination" in snake else None
         
 
 class BoardState:

@@ -6,3 +6,5 @@ gymnasium==1.4.0
 pettingzoo==1.27.0
 stable-baselines3==2.9.2
 supersuit==3.11.0
+tqdm==4.70.1
+rich==15.0.0
