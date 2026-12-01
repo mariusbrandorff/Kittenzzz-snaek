@@ -6,9 +6,9 @@ import numpy as np
 # HISSS order: up, right, down, left. All four moves are allowed, including collisions.
 MOVES = ("up", "right", "down", "left")
 DELTAS = ((0, 1), (1, 0), (0, -1), (-1, 0))
-TURN_LIMIT = 250
+#TURN_LIMIT = 250 # TURN_LIMIT is only used in replay, byt replay is never actually used.
 
-
+"""
 def seed_native(seed):
     from hisss.cpp.lib import CPP_LIB
     CPP_LIB.lib.set_seed(int(seed) % (2**31 - 1))  # Process-wide RNG in HISSS 1.3.0.
@@ -19,10 +19,11 @@ def new_game(seed):
     seed_native(seed)
     return hisss.BattleSnakeGame(hisss.BattleSnakeConfig(
         w=7, h=7, num_players=1, min_food=1, food_spawn_chance=0, all_actions_legal=True))
+        """
 
-
+# not in use
 def board(game):
-    """Use the same input schema in training and in an official /move request."""
+    """Use the same input schema in training and in an official /move request"""
     import hisss
     return json.loads(hisss.to_battlesnake_json(game, player=0))
 
@@ -37,7 +38,7 @@ def check_solo(state):
 def from_battlesnake(state):
     """Start a new native search from this request, including stacked-tail length."""
     import hisss
-    check_solo(state)
+    #check_solo(state)
     b, s = state["board"], state["you"]
     rules = state["game"].get("ruleset", {}).get("settings", {})
     xy = lambda pts: [[p["x"], p["y"]] for p in pts]
@@ -73,9 +74,10 @@ def rollout_moves(game):
             if 0 <= x+dx < game.cfg.w and 0 <= y+dy < game.cfg.h
             and (x+dx, y+dy) not in occupied] or list(range(4))
 
-
+"""Replay is never actually used"""
+"""
 def replay(policy, seed, gif, title):
-    """Play one native game; policy(game) returns an action. Draw only for playback."""
+    ""Play one native game; policy(game) returns an action. Draw only for playback.""
     from PIL import Image, ImageDraw
     frames, apples, total = [], 0, 0.
     real_rng = np.random.default_rng(seed)
@@ -113,8 +115,9 @@ def replay(policy, seed, gif, title):
     gif.parent.mkdir(exist_ok=True, parents=True)
     frames[0].save(gif, save_all=True, append_images=frames[1:], duration=110, loop=0)
     print(f"Replay: {turn} turns, {apples} apples, return {total:.2f} -> {gif}")
-
-
+"""
+"""
+# This shit's never used
 def serve(move, port):
     from http.server import BaseHTTPRequestHandler, HTTPServer
     class Handler(BaseHTTPRequestHandler):
@@ -145,3 +148,4 @@ def serve(move, port):
     with HTTPServer(("127.0.0.1", port), Handler) as server:
         print(f"Listening on http://127.0.0.1:{port}", flush=True)
         server.serve_forever()
+"""
