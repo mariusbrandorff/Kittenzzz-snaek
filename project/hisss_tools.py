@@ -56,12 +56,20 @@ def from_battlesnake(state):
         game.set_state(current)
     return game, our_player
 
-def advance(game, action, our_player):
+def advance(game, action, our_player, rng):
     old_length = game.player_lengths()[our_player]
 
-    actions = [0] * game.cfg.num_players
+    actions = []
 
-    actions[our_player] = int(action)
+    for player in range(game.cfg.num_players):
+        if player == our_player:
+            actions.append(int(action))
+        else:
+            legal = rollout_moves(game, our_player)
+            if not legal:
+                actions.append(0)
+            else:
+                actions.append(rng.choice(legal))
 
     _, done, _ = game.step(tuple(actions))
 
@@ -70,7 +78,6 @@ def advance(game, action, our_player):
     reward = -1.0 if done else 1.0 if apple else -0.01
 
     return reward, done, apple
-
 
 def rollout_moves(game, our_player):
     body = game.player_pos(our_player)
@@ -102,6 +109,6 @@ def rollout_moves(game, our_player):
         moves.append(a)
 
     if len(moves) == 0:
-        moves.append(1)
+        moves.append(0)
     
     return moves

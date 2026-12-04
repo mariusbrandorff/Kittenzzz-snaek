@@ -31,7 +31,7 @@ def score(node: Node, C=1.4):
         return float("inf")
     return total/visits + C * math.sqrt(math.log(parent_visits)/visits) #  UCB = W/N + C × √(ln(P)/N)
 
-def selection(root: Node, game: BattleSnakeGame, horizon: int, our_player, C=1.4) -> tuple[Node, int]:
+def selection(root: Node, game: BattleSnakeGame, horizon: int, our_player, rng: random.Random, C=1.4) -> tuple[Node, int]:
     node = root
     prefix = 0
 
@@ -40,21 +40,24 @@ def selection(root: Node, game: BattleSnakeGame, horizon: int, our_player, C=1.4
         return game.is_terminal()
     def reached_horizon():
         return node.depth >= horizon # As long as we have not reached the horizon we keep going
-    def action_has_children():
-        legal = legal_actions(game, our_player)
-        legal_children = len(legal)+1
-        return len(node.children.keys()) == legal_children
 
-    while (not game_terminal()) and not reached_horizon() and action_has_children():
-            if node.visits == 0: break
+    while (not game_terminal()) and not reached_horizon():
+            legal = legal_actions(game, our_player)
+
+            #nonexpanded legal actions
+            untried = [a for a in legal if a not in node.children]
+
+            if untried: break
+            if not node.children: break
 
             # Select the best child (highest UCB score)
             action, child = max(
-                node.children.items(),
+                ((a, node.children[a]) for a in legal),
                 key=lambda item: score(item[1], C)
             )
+
             node = child
-            rewards, _, _ = advance(game, action, our_player)
+            rewards, _, _ = advance(game, action, our_player, rng)
             prefix += rewards
         
     return node, prefix
@@ -79,7 +82,7 @@ def exploration(node: Node, game: BattleSnakeGame, horizon: int, rng: random.Ran
     new_node.depth = node.depth + 1
     node.children[action] = new_node
 
-    rewards, _, _ = advance(game, action, our_player)
+    rewards, _, _ = advance(game, action, our_player, rng)
 
     return new_node, rewards
 
@@ -88,7 +91,7 @@ def simulation(game: BattleSnakeGame, remaining_horizon: int, rng: random.Random
     while not game.is_terminal() and remaining_horizon > 0:
             eligible_moves = rollout_moves(game, our_player)
             action = rng.choice(eligible_moves)
-            rewards, _, _ = advance(game, action, our_player)
+            rewards, _, _ = advance(game, action, our_player, rng)
             to_return += rewards
             remaining_horizon = remaining_horizon - 1
     return to_return
@@ -106,17 +109,39 @@ def search(game: BattleSnakeGame, iterations, rng, our_player, horizon):
     root = Node()
     for _ in range(iterations):
         with closing(game.get_copy()) as trial:
-            node, prefix = selection(root, trial, horizon, our_player)
+            node, prefix = selection(root, trial, horizon, our_player, rng)
             leaf, reward = exploration(node, trial, horizon, rng, our_player)
             tail = simulation(trial, horizon-leaf.depth, rng, our_player)
             backpropagation(leaf, prefix + reward + tail)
+
+            print(f"iteration, total reward = {iterations}, {prefix + reward + tail}" )
+            #print(f"reward = {reward}")
+
+            for action, child in root.children.items():
+                print(
+                    f"Action: {MOVES[action]},\n"
+                    f"Visits: {child.visits},\n"
+                    f"Total: {child.total:.3f},\n"
+                    f"Average: {child.total / child.visits:.3f}, "
+                )
+
     return max(root.children, key=lambda a: root.children[a].total / root.children[a].visits)
 
     
-def battlesnake_move(state, iterations, rng: random.Random, horizon=48):
+def battlesnake_move(state, iterations, rng: random.Random, horizon=58):
     
     game, our_player = from_battlesnake(state)
     with closing(game):
+        move = MOVES[search(
+            game, 
+            iterations, 
+            rng,
+            our_player,
+            horizon
+        )]
+        print(f"move = {move}")
+        return move
+        """
         return MOVES[search(
             game, 
             iterations, 
@@ -124,6 +149,7 @@ def battlesnake_move(state, iterations, rng: random.Random, horizon=48):
             our_player,
             horizon
         )]
+    """
 
 def legal_actions(game, our_player):
     return rollout_moves(game, our_player)
@@ -140,7 +166,7 @@ class RuleBasedAgent(IAgent):
     def move(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
         return battlesnake_move(
             gamestate.raw_state, 
-            iterations=200, 
+            iterations=160, 
             rng=random.Random()
         )    
 
