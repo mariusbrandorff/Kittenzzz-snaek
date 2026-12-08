@@ -12,14 +12,14 @@ from rule_based.agent import RuleBasedAgent
 def main_agent(ns: Namespace) -> IAgent | None:
     if (ns.mode == "run"):
         print("Run agent")
-        return Agent()
+        return Agent(ns)
     else:
-        Agent().train(ns.steps)
+        Agent(ns).train(ns.steps)
         return None # Just trained it
 
 def main_rule(ns: Namespace) -> IAgent:
     print("Rule run!")
-    return RuleBasedAgent()
+    return RuleBasedAgent(ns)
 
 def agent_args(parser: ArgumentParser):
     parser.set_defaults(func=main_agent)
@@ -29,6 +29,8 @@ def agent_args(parser: ArgumentParser):
     # Run
     run_parser = subparser.add_parser("run")
     run_parser.set_defaults(mode="run")
+
+    run_parser.add_argument("-m", "--model", type=str, default=None)
 
     ## Defaults
     run_parser.add_argument("-p", "--port", type=int, default=8000)
@@ -52,6 +54,8 @@ def rule_args(parser: ArgumentParser):
 
 def arg_parser() -> ArgumentParser:
     parser = ArgumentParser()
+
+    parser.add_argument("-b", "--blackout", action=BooleanOptionalAction, default=False)
     subparser = parser.add_subparsers(required=True)
     
     agent_args(subparser.add_parser("agent"))

@@ -1,5 +1,6 @@
 import json
 import os
+from pathlib import Path
 import time
 from typing import Any, Literal, SupportsFloat
 from PIL import Image
@@ -30,11 +31,12 @@ class Agent(IAgent):
     @property
     def model(self) -> PPO:
         if self._model == None:
-            self._model = PPO.load("./battlesnake_ppo.zip", device="cpu")
+            self._model = self.load_model()
         return self._model
 
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, ns):
+        super().__init__(ns)
+        self.model
 
     def info(self) -> InfoReturn:
         info = super().info()
@@ -109,6 +111,29 @@ Setup time: {end_setup-start_setup}
 Learning time: {end_learn-start_learn}
 -----------------------
 """)
+
+    folder = "./models"
+
+    def save_model(self, model: PPO):
+        model_name = f"{self.ns.steps}-{time.time()}"
+        if not os.path.isdir(self.folder): os.mkdir(self.folder)
+        save_path = os.path.join(self.folder, model_name)
+        model.save(save_path)
+
+    def load_model(self) -> PPO:
+        if self.ns.model is not None:
+            model_path = self.ns.model
+            if not os.path.exists(self.ns.model) and not os.path.exists(self.ns.model + ".zip"):
+                model_path = os.path.join(self.folder, model_path)
+                if not os.path.exists(model_path) and not os.path.exists(model_path + ".zip"): raise Exception("Path specified does not exist")
+            print(f"Loading model: {os.path.basename(model_path)}")
+            return PPO.load(model_path)
+ 
+        models = sorted([(os.path.getctime(file), file) for file in Path(self.folder).rglob("*")], key=lambda x: x[0], reverse=True)
+        if len(models) == 0:
+            raise Exception("No models found in models folder.")
+        print(f"Loading model: {os.path.basename(models[0][1])}")
+        return PPO.load(models[0][1], device="cpu")
 
 
 def floodfill(blocked: set[Vector], start: Vector, size: Vector) -> set[Vector]:

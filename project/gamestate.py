@@ -106,7 +106,7 @@ class GameStateBuilder:
         self.turn = state["turn"]
         self.board = BoardState(state["board"])
         
-    def for_snake(self, snake_id: int | None = None) -> GameState:
+    def for_snake(self, snake_id: int | None = None) -> "GameState":
         if snake_id is None:
             you = SnakeState(self.state["you"])
         else:

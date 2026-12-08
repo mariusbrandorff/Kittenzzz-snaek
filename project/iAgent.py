@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from argparse import Namespace
 from contextlib import closing
 from dataclasses import dataclass
 import json
@@ -25,6 +26,12 @@ class InfoReturn:
         return self.__dict__
 
 class IAgent(ABC):
+    ns: Namespace
+
+    def __init__(self, ns: Namespace):
+        super().__init__()
+        self.ns = ns
+
     @abstractmethod
     def info(self) -> InfoReturn:
         return InfoReturn()
