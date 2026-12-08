@@ -36,7 +36,6 @@ class Agent(IAgent):
 
     def __init__(self, ns):
         super().__init__(ns)
-        self.model
 
     def info(self) -> InfoReturn:
         info = super().info()
