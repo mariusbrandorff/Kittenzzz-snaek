@@ -61,7 +61,7 @@ class Agent(IAgent):
 
         new_img = Image.new("RGB", (img.width, img.height))
 
-        return actions, new_img
+        return actions, img
 
     def train(self, steps: int):
         threads = os.cpu_count()
@@ -101,7 +101,7 @@ Vec Env cpus: {threads - torch_threads}
         model.learn(total_timesteps=steps, progress_bar=True, callback=SnakeStatsCallback(batch_size * vec_env.num_envs))
         end_learn = time.perf_counter()
 
-        model.save("battlesnake_ppo2")
+        self.save_model(model)
         vec_env.close()
 
         print(f"""
@@ -117,7 +117,7 @@ Learning time: {end_learn-start_learn}
         model_name = f"{self.ns.steps}-{time.time()}"
         if not os.path.isdir(self.folder): os.mkdir(self.folder)
         save_path = os.path.join(self.folder, model_name)
-        model.save(save_path)
+        model.save(save_path + ".zip")
 
     def load_model(self) -> PPO:
         if self.ns.model is not None:
