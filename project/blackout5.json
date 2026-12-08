@@ -1,0 +1,142 @@
+{
+    "game": {
+        "id": "e33eb020-c0e4-4298-89bc-d507817c95fc",
+        "ruleset": {
+            "name": "standard",
+            "version": "v1",
+            "settings": {
+                "foodSpawnChance": 15,
+                "minimumFood": 1,
+                "hazardDamagePerTurn": 14,
+                "viewRadius": 5,
+                "royale": {
+                    "shrinkEveryNTurns": 25
+                },
+                "squad": {
+                    "allowBodyCollisions": false,
+                    "sharedElimination": false,
+                    "sharedHealth": false,
+                    "sharedLength": false
+                }
+            }
+        },
+        "map": "standard",
+        "source": "hisss",
+        "timeout": 500
+    },
+    "turn": 5,
+    "board": {
+        "height": 15,
+        "width": 15,
+        "food": [
+            {
+                "x": 14,
+                "y": 2,
+                "spawn_turn": 0
+            }
+        ],
+        "hazards": [],
+        "snakes": [
+            {
+                "id": "snake-0",
+                "name": "Snake 0",
+                "health": 95,
+                "body": [
+                    {
+                        "x": 13,
+                        "y": 6
+                    },
+                    {
+                        "x": 13,
+                        "y": 5
+                    },
+                    {
+                        "x": 13,
+                        "y": 4
+                    }
+                ],
+                "latency": "0",
+                "head": {
+                    "x": 13,
+                    "y": 6
+                },
+                "length": 3,
+                "shout": "",
+                "squad": null,
+                "customizations": {
+                    "color": [
+                        255,
+                        0,
+                        0
+                    ],
+                    "head": "default",
+                    "tail": "default"
+                }
+            },
+            {
+                "id": "snake-3",
+                "name": "Snake 3",
+                "health": 0,
+                "body": [
+                    {
+                        "x": -1,
+                        "y": -1
+                    }
+                ],
+                "latency": "0",
+                "head": {
+                    "x": -1,
+                    "y": -1
+                },
+                "length": 1,
+                "shout": "",
+                "squad": null,
+                "customizations": {
+                    "color": [
+                        255,
+                        255,
+                        0
+                    ],
+                    "head": "default",
+                    "tail": "default"
+                }
+            }
+        ]
+    },
+    "you": {
+        "id": "snake-0",
+        "name": "Snake 0",
+        "health": 95,
+        "body": [
+            {
+                "x": 13,
+                "y": 6
+            },
+            {
+                "x": 13,
+                "y": 5
+            },
+            {
+                "x": 13,
+                "y": 4
+            }
+        ],
+        "latency": "0",
+        "head": {
+            "x": 13,
+            "y": 6
+        },
+        "length": 3,
+        "shout": "",
+        "squad": null,
+        "customizations": {
+            "color": [
+                255,
+                0,
+                0
+            ],
+            "head": "default",
+            "tail": "default"
+        }
+    }
+}

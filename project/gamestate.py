@@ -95,7 +95,6 @@ class BoardState:
 
 class GameStateBuilder:
     state: Dict
-
     id: str
     turn: int
     board: BoardState

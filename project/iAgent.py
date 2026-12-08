@@ -52,15 +52,34 @@ class IAgent(ABC):
     def dry(self):
         CPP_LIB.lib.set_seed(int("1") % 2**31 - 1) # THIS IS THE SEED, THE SEED IS 1
 
-        config = hisss.BattleSnakeConfig(4, 1, w=11, h=11, all_actions_legal=True)
+        config: hisss.BattleSnakeConfig
+        if not self.ns.blackout:
+            config = hisss.BattleSnakeConfig(4, 1, w=11, h=11, all_actions_legal=True)
+        else:
+            config = hisss.restricted_standard_config()
+            config.all_actions_legal = True
         with closing(hisss.BattleSnakeGame(config)) as game:
             frames: list[Image.Image] = []
             while not game.is_terminal():
-                gs_builder = GameStateBuilder(json.loads(hisss.to_battlesnake_json(game, 0)))
-                gs = gs_builder.for_snake(0)
-                actions, img = self.dry_step(game, gs)
-                game.step(actions)
-                frames.append(img)
+                player_actions = []
+                images = []
+                for sId in game.players_alive():
+                    if (not game.is_player_alive(sId)): continue
+                    bsJson = json.loads(hisss.to_battlesnake_json(game, sId))
+                    print(bsJson)
+                    gs_builder = GameStateBuilder(bsJson)
+                    gs = gs_builder.for_snake(sId)
+                    actions, img = self.dry_step(game, gs)
+                    images.append(img)
+                    player_actions.append(actions[0])
+                game.step(tuple(player_actions))
+                im: Image = Image.blend(images[0], images[1], 1 / len(images))
+                if len(images) > 2:
+                    for imI in range(2, len(images)-1):
+                        im = Image.blend(im, images[imI], 1/ len(images))
+                        
+                    
+                frames.append(im)
 
             frames[0].save("./test.gif", save_all=True, append_images=frames[1:], loop=0)
 

@@ -1,9 +1,10 @@
+from argparse import Namespace
 import json
 import os
 from pathlib import Path
 import time
 from typing import Any, Literal, SupportsFloat
-from PIL import Image
+from PIL import Image, ImageDraw
 import gymnasium as gym
 from gymnasium import spaces
 from hisss import BattleSnakeConfig, BattleSnakeGame
@@ -58,10 +59,24 @@ class Agent(IAgent):
 
     def dry_step(self, game: BattleSnakeGame, gs: GameState):
         actions, img =  super().dry_step(game, gs)
+        observation = prepare_observation(gs)
 
-        new_img = Image.new("RGB", (img.width, img.height))
+        new_img = Image.new("RGB", (img.width + 120, img.height))
+        new_img.paste(img, (120, 0))
+        draw = ImageDraw.Draw(new_img)
+        line_width = 120/4
+        info_block = f"Health: {observation[26]:.2f}\nLength: {observation[27]:.2f}\n"
+        info_block += f"Directions:\n({np.array2string(observation[:4], max_line_width=line_width, precision=2, separator=", ")})\n"
+        info_block += f"Flood:\n({np.array2string(observation[5:8], max_line_width=line_width, precision=2, separator=", ")})"
+        info_block += f"Foods:\n({observation[9]:.2f}, {observation[10]:.2f}), ({observation[11]:.2f}, {observation[12]:.2f}), ({observation[13]:.2f}, {observation[14]:.2f})\n"
+        info_block += f"Enemies:\n{", ".join(f" {i+1}:\nHP: {observation[17+i*4]:.2f} L: {observation[18+i*4]:.2f}\nPos: ({observation[15 + i*4]:.2f}, {observation[16+i*4]:.2f})\n" for i in range(0, 3))}"
+        info_block += f"ALL OF IT:\n{np.array2string(observation, max_line_width=line_width, precision=2)}"
+        draw.text((5,5), info_block)
+        # draw.text((5,25), f"Directions: ({np.array2string(observation[:4], max_line_width=120/8, precision=2, separator=", ")})")
 
-        return actions, img
+
+
+        return actions, new_img
 
     def train(self, steps: int):
         threads = os.cpu_count()
@@ -80,7 +95,7 @@ Vec Env cpus: {threads - torch_threads}
 
         torch.set_num_threads(torch_threads)
         start_setup = time.perf_counter()
-        env = MultiAgentEnv()
+        env = MultiAgentEnv(self.ns)
         env = ss.black_death_v3(env)
         vec_env = ss.pettingzoo_env_to_vec_env_v1(env)
         vec_env = ss.concat_vec_envs_v1(
@@ -224,12 +239,12 @@ def prepare_observation(state: GameState):
         *foods,
         *enemies,
         you.health/100,
-        you.length / board_size
+        you.length/board_size
     ], dtype=np.float32)
 
 class MultiAgentEnv(ParallelEnv):
     metadata = {"name": "battlesnake_v0"}
-
+    ns: Namespace
     
     game: BattleSnakeGame | None = None
     history: list[tuple[int, float, int, ]] = []
@@ -241,9 +256,10 @@ class MultiAgentEnv(ParallelEnv):
 
     _states: dict[int, GameState]
 
-    def __init__(self, w:int = 11, h:int = 11, n_players:int = 4, max_cycles: int = 500) -> None:
+    def __init__(self, ns: Namespace, w:int = 11, h:int = 11, n_players:int = 4, max_cycles: int = 500) -> None:
         super().__init__()
         self.render_mode = None
+        self.ns = ns
 
         self.w = w
         self.h = h
@@ -278,11 +294,22 @@ class MultiAgentEnv(ParallelEnv):
         np_random = np.random.default_rng(seed)
         game_seed = np_random.integers(2**31-1)
         CPP_LIB.lib.set_seed(int(game_seed) % (2**31 - 1))
+
+        cfg: BattleSnakeConfig
+        if not self.ns.blackout:
+            cfg = BattleSnakeConfig(
+                4, self.n_players, self.w, self.h,
+                all_actions_legal=True,
+            )
+        else:
+            cfg = hisss.restricted_standard_config()
+            cfg.all_actions_legal = True
+            cfg.w = self.w
+            cfg.h = self.h
+            cfg.num_players = self.n_players
+
+        self.game = BattleSnakeGame(cfg)
         
-        self.game = BattleSnakeGame(BattleSnakeConfig(
-            4, self.n_players, self.w, self.h,
-            all_actions_legal=True
-        ))
         self.steps = 0
         self.agents = self.possible_agents.copy()
 
@@ -386,11 +413,19 @@ class MultiAgentEnv(ParallelEnv):
             self.game = None
     
     def _snapshot(self):
+        # if self.ns.blackout:
+        #     return self._snapshot_blackout()
         if self.game is None:
             raise Exception("Game is None")
         gs_builder = GameStateBuilder(json.loads(hisss.to_battlesnake_json(self.game, 0, include_eliminated=True)))
 
         return {p: self._agent_state(p, gs_builder) for p in range(self.n_players)}
+
+    def _snapshot_blackout(self):
+        if self.game is None:
+            raise Exception("Game is None")
+        gs_builder = GameStateBuilder()
+
 
     def _player_id(self, agent: str) -> int:
         return int(agent.removeprefix("player_"))
@@ -415,7 +450,7 @@ class MultiAgentEnv(ParallelEnv):
 
         if (old_state.you.length < new_state.you.length):
             # You grew!
-            eat_mult = min(50/old_state.you.health, 2) # Max multiplier is 2
+            eat_mult = min(50/max(1, old_state.you.health), 2) # Max multiplier is 2
             score += int(scores['food'] * eat_mult)
 
         if game.is_terminal() and is_alive:
