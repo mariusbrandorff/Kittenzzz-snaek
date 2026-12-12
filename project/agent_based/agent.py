@@ -21,6 +21,7 @@ import torch
 
 from agent_based.callbacks import SnakeStatsCallback
 from gamestate import GameState, GameStateBuilder, Vector
+from blackoutGamestate import BlackoutGameState
 from iAgent import IAgent, InfoReturn
 
 DELTAS = ((0, 1), (1, 0), (0, -1), (-1, 0))
@@ -43,21 +44,25 @@ class Agent(IAgent):
         info.color = "#FF0"
         return info
     
-    def start(self, gamestate: GameState):
+    def record_blackout(self, state: GameState |BlackoutGameState):
+        # 
+        pass
+    
+    def start(self, gamestate: GameState | BlackoutGameState):
         return super().start(gamestate)
 
-    def move(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
+    def move(self, gamestate: GameState | BlackoutGameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
         mv, _ = self.model.predict(prepare_observation(gamestate), deterministic=False)
         # print(mv)
         return MOVES[int(mv)]
 
-    def end(self, gamestate: GameState):
+    def end(self, gamestate: GameState | BlackoutGameState):
         return super().end(gamestate)
 
     def dry(self):
         return super().dry()
 
-    def dry_step(self, game: BattleSnakeGame, gs: GameState):
+    def dry_step(self, game: BattleSnakeGame, gs: GameState | BlackoutGameState):
         actions, img =  super().dry_step(game, gs)
         observation = prepare_observation(gs)
 
@@ -174,7 +179,7 @@ def floodfill(blocked: set[Vector], start: Vector, size: Vector) -> set[Vector]:
     
     return values
 
-def prepare_observation(state: GameState):
+def prepare_observation(state: GameState | BlackoutGameState):
     board = state.board
     you = state.you
     body = state.you.body
@@ -254,7 +259,7 @@ class MultiAgentEnv(ParallelEnv):
     w: int
     n_players: int
 
-    _states: dict[int, GameState]
+    _states: dict[int, GameState | BlackoutGameState]
 
     def __init__(self, ns: Namespace, w:int = 11, h:int = 11, n_players:int = 4, max_cycles: int = 500) -> None:
         super().__init__()

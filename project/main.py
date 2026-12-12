@@ -3,7 +3,8 @@ import json
 
 from flask import Flask, request
 
-from gamestate import GameState, GameStateBuilder
+from gamestate import GameStateBuilder
+from blackoutGamestate import BlackoutGameState
 from iAgent import IAgent
 from agent_based.agent import Agent
 from rule_based.agent import RuleBasedAgent
@@ -63,6 +64,11 @@ def arg_parser() -> ArgumentParser:
     
     return parser
 
+def build_game_state(state: dict, blackout: bool):
+    if blackout:
+        return BlackoutGameState(state).for_snake()
+    return GameStateBuilder(state).for_snake()
+
 def main(agent: IAgent, port: int, args: Namespace):
     print(agent, port)
     print("Running")
@@ -78,21 +84,18 @@ def main(agent: IAgent, port: int, args: Namespace):
 
         @app.post("/start")
         def on_start():
-            gs_builder = GameStateBuilder(request.get_json())
-            game_state = gs_builder.for_snake()
+            game_state = build_game_state(request.get_json(), args.blackout)
             agent.start(game_state)
             return "ok"
 
         @app.post("/move")
         def on_move():
-            gs_builder = GameStateBuilder(request.get_json())
-            game_state = gs_builder.for_snake()
+            game_state = build_game_state(request.get_json(), args.blackout)
             return {"move": agent.move(game_state)}
 
         @app.post("/end")
         def on_end():
-            gs_builder = GameStateBuilder(request.get_json())
-            game_state = gs_builder.for_snake()
+            game_state = build_game_state(request.get_json(), args.blackout)
             agent.end(game_state)
             return "ok"
 

@@ -16,10 +16,10 @@ class LastSeen(Generic[T]):
 class SnakeState:
     id: str
     name: str
-    health: int | None
-    head: Vector | None
+    health: int | LastSeen[int]
+    head: Vector | LastSeen[Vector]
     body: list[None | LastSeen[Vector]]
-    length: int
+    length: int | LastSeen[int]
     elimination: Elimination | None
     
     @property
@@ -42,8 +42,8 @@ class SnakeState:
 class BoardState:
     height: int
     width: int
-    food: list[Vector]
-    hazards: list[Vector]
+    food: list[Vector] | LastSeen[list[Vector]]
+    hazards: list[Vector] | LastSeen[list[Vector]]
     snakes: list[SnakeState]
     size: Vector
 
@@ -54,3 +54,43 @@ class BoardState:
         self.hazards = [Vector.fd(vd) for vd in board["hazards"]]
         self.snakes = [SnakeState(sd) for sd in board["snakes"]]
 
+class BlackoutGameState:
+    state: dict
+    id: str
+    turn: int
+    board: BoardState
+    you: SnakeState
+
+    def __init__(self, state: dict) -> None:
+        self.state = state
+        self.id = state["game"]["id"]
+        self.turn = state["turn"]
+        self.board = BoardState(state["board"])
+        self.history = []
+        self.you = SnakeState(state["you"])
+
+    def for_snake(self, snake_id: int | None = None) -> "BlackoutGameState":
+        if snake_id is None:
+            you = SnakeState(self.state["you"])
+        else:
+             you = [s for s in self.board.snakes if s.id == f"snake-{snake_id}"][0]
+        return BlackoutGameState(self.id, self.turn, self.board, you, self.old_states)
+    
+class BlackoutGameStateHistory:
+    history: list[BlackoutGameState]
+    
+    def __init__(self, history: list[BlackoutGameState]):
+        self.history = history
+    
+    def add(self, state: BlackoutGameState):
+        if self.history and self.history[-1].turn == state.turn:
+            self.history[-1] = state
+        else:
+            self.history.append(state)
+            
+    def get(self, turn: int) -> BlackoutGameState | None:
+        for state in self.history:
+            if state.turn == turn:
+                return state
+        return None
+        
