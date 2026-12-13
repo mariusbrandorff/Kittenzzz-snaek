@@ -42,7 +42,7 @@ def selection(root: Node, game: BattleSnakeGame, horizon: int, our_player, rng: 
         return node.depth >= horizon # As long as we have not reached the horizon we keep going
 
     while (not game_terminal()) and not reached_horizon():
-            legal = legal_actions(game, our_player)
+            legal = rollout_moves(game, our_player)
 
             #nonexpanded legal actions
             untried = [a for a in legal if a not in node.children]
@@ -66,9 +66,9 @@ def exploration(node: Node, game: BattleSnakeGame, horizon: int, rng: random.Ran
     if game.is_terminal() or node.depth >= horizon:
         return node, 0
 
-    # Finds every child/action that have not yeat been explored.
+    # Finds every child/action that have not yet been explored.
 
-    legal = legal_actions(game, our_player)
+    legal = rollout_moves(game, our_player)
     untried_actions = [a for a in legal if a not in node.children]
 
     if not untried_actions:
@@ -115,7 +115,6 @@ def search(game: BattleSnakeGame, iterations, rng, our_player, horizon):
             backpropagation(leaf, prefix + reward + tail)
 
             print(f"iteration, total reward = {iterations}, {prefix + reward + tail}" )
-            #print(f"reward = {reward}")
 
             for action, child in root.children.items():
                 print(
@@ -150,9 +149,6 @@ def battlesnake_move(state, iterations, rng: random.Random, horizon=58):
             horizon
         )]
     """
-
-def legal_actions(game, our_player):
-    return rollout_moves(game, our_player)
 
 class RuleBasedAgent(IAgent):
     def info(self) -> InfoReturn:
