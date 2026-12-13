@@ -75,7 +75,7 @@ def advance(game, action, our_player, rng):
 
     apple = int(not done and game.player_lengths()[our_player] > old_length)
 
-    reward = -1.0 if done else 1.0 if apple else -0.01
+    reward = -1.0 if done else 10.0 if apple else 0.01
 
     return reward, done, apple
 

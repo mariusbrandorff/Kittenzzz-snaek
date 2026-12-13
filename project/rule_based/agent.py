@@ -107,6 +107,7 @@ def search(game: BattleSnakeGame, iterations, rng, our_player, horizon):
     if iterations < 4 or horizon < 1 or game.is_terminal():
         raise ValueError("Search needs a live board, at least four iterations and a positive horizon.")
     root = Node()
+    total = 0
     for _ in range(iterations):
         with closing(game.get_copy()) as trial:
             node, prefix = selection(root, trial, horizon, our_player, rng)
@@ -123,11 +124,14 @@ def search(game: BattleSnakeGame, iterations, rng, our_player, horizon):
                     f"Total: {child.total:.3f},\n"
                     f"Average: {child.total / child.visits:.3f}, "
                 )
+                if child.total > total:
+                    total = child.total
 
+    print(f"Final total: {total}")
     return max(root.children, key=lambda a: root.children[a].total / root.children[a].visits)
 
     
-def battlesnake_move(state, iterations, rng: random.Random, horizon=58):
+def battlesnake_move(state, iterations, rng: random.Random, horizon=20): #58
     
     game, our_player = from_battlesnake(state)
     with closing(game):
@@ -162,7 +166,7 @@ class RuleBasedAgent(IAgent):
     def move(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
         return battlesnake_move(
             gamestate.raw_state, 
-            iterations=160, 
+            iterations=60, #160
             rng=random.Random()
         )    
 

@@ -38,7 +38,8 @@ Run these comands in the different terminals:
         <th>What we have tried</th>
     </tr>
     <tr>
-        <td><b>The snakes keep walking into the walls.</b><br>
+        <td><g><b>The snakes keep walking into the walls.</b></g><br>
+        <g><b>FIXED</b> - Changed the wheights so it keeps itself alive now, but I still don't think it's perfect...</g><br>
         They will walk into the walls early for no reason. They could go any way but they pick the walls.<br>
         They do not even need to spawn close to a wall, they just go in that direction.<br>
         They often do it early on, but it can happen at any moment.<br><br>
@@ -48,20 +49,29 @@ Run these comands in the different terminals:
         <td>
         <b>Wheight of getting apples, staying alive and dying</b><br>
         It can get plus points for staying alive, it still kms. It can get 100 points for getting apples and 0.01 for staying alive, it still kms.<br>
-        It seems like it has nothing to do with the weight<br><br>
+        It seems like it has nothing to do with the weight.<br>
+        <b>This was the solution, but only when the horizon and iteration is low. When they are not low it will stil kill itself.</b><br><br>
         <b>Horizont and itterations</b><br>
         Different values for the horizont and itterations have been tested. It seems that at some point it go so big that it got worse? But still improving this did not help<br>
         I'm still not sure this is done tho
         </td>
+    </tr>
     <tr>
+        <td><r><b>Sometimes the snakes don't do the move they pick</b></r><br>
+        This is only and issue when there's a high horizon and/or high iteration. Then it will pick eg. left but go up, and I think that's why it kills itself.</td>
+        <td>So the mcts does still work becuase it picks the right option, but the snake goes up.<br>
+        Up the the default option when there is no other move.</td>
+        <td>Could it be that the reasoning takes too long? And then it just does something?<br>
+        It's just a thought. I'm really not sure.</td>
+    </tr>
     <tr>
-        <td><b>The horizont.</b><br>
+        <td><r><b>The horizont.</b></r><br>
         I've just got a hunch that this is not perfect but idk.</td>
         <td>Technically it works, but we have done nothing for optimizing it/testing it, exept trying different things</td>
         <td>I just don't belive it's the most optimal.</td>
     </tr>
     <tr>
-        <td>The snakes are not murderus.<br>
+        <td><b>The snakes are not murderus.</b><br>
         They don't try to kill the other snake, they just try to avoid them.</td>
         <td>This has just not been implemented yet. It's probably not important, but it would be cool.</td>
         <td></td>
