@@ -66,7 +66,7 @@ def arg_parser() -> ArgumentParser:
 
 def build_game_state(state: dict, blackout: bool):
     if blackout:
-        return BlackoutGameState(state).for_snake()
+        return BlackoutGameState(state)
     return GameStateBuilder(state).for_snake()
 
 def main(agent: IAgent, port: int, args: Namespace):

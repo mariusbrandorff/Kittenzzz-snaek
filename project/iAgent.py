@@ -3,12 +3,13 @@ from argparse import Namespace
 from contextlib import closing
 from dataclasses import dataclass
 import json
-from typing import Literal
+from typing import Any, Literal
 from PIL import Image, ImageDraw
 import hisss
 from hisss.cpp.lib import CPP_LIB
 
 from gamestate import GameState, GameStateBuilder
+from blackoutGamestate import BlackoutGameState
 
 
 IMG_WIDTH = 300
@@ -36,18 +37,45 @@ class IAgent(ABC):
     def info(self) -> InfoReturn:
         return InfoReturn()
 
+    def start(self, gamestate: GameState | BlackoutGameState):
+        return self.start_n(gamestate) if isinstance(gamestate, GameState) else self.start_b(gamestate)
+    
+    def move(self, gamestate: GameState | BlackoutGameState):
+        return self.move_n(gamestate) if isinstance(gamestate, GameState) else self.move_b(gamestate)
+
+    def end(self, gamestate: GameState | BlackoutGameState):
+        return self.end_n(gamestate) if isinstance(gamestate, GameState) else self.end_b(gamestate)
+
+    # region Normal
     @abstractmethod
-    def start(self, gamestate: GameState):
+    def start_n(self, gamestate: GameState):
         pass
 
     @abstractmethod
-    def move(self, gamestate: GameState) -> Literal["up", "right", "down", "left"]:
+    def move_n(self, gamestate: GameState) -> Literal["up", "right", "down", "left"]:
         return "right"
 
     @abstractmethod
-    def end(self, gamestate: GameState):
+    def end_n(self, gamestate: GameState):
         pass
 
+    # endregion
+    # region Blackout
+    @abstractmethod
+    def start_b(self, gamestate: BlackoutGameState):
+        pass
+
+    @abstractmethod
+    def move_b(self, gamestate: BlackoutGameState) -> Literal["up", "right", "down", "left"]:
+        return "right"
+
+    @abstractmethod
+    def end_b(self, gamestate: BlackoutGameState):
+        pass
+    
+
+    # endregion
+    # region Dry
     @abstractmethod
     def dry(self):
         CPP_LIB.lib.set_seed(int("1") % 2**31 - 1) # THIS IS THE SEED, THE SEED IS 1
@@ -58,15 +86,21 @@ class IAgent(ABC):
         else:
             config = hisss.restricted_standard_config()
             config.all_actions_legal = True
+        
         with closing(hisss.BattleSnakeGame(config)) as game:
             frames: list[Image.Image] = []
+
+            b_info: list[list[Any]] = [[] for _ in game.players_alive()]
+
             while not game.is_terminal():
                 player_actions = []
                 images = []
                 for sId in game.players_alive():
                     if (not game.is_player_alive(sId)): continue
                     bsJson = json.loads(hisss.to_battlesnake_json(game, sId))
-                    print(bsJson)
+
+                    b_info[sId].append(bsJson)
+
                     gs_builder = GameStateBuilder(bsJson)
                     gs = gs_builder.for_snake(sId)
                     actions, img = self.dry_step(game, gs)
@@ -80,6 +114,10 @@ class IAgent(ABC):
                         
                     
                 frames.append(im)
+            _i = 0
+            for i in b_info:
+                json.dump(i, open(f"{_i}-json.json", "w+"))
+                _i += 1
 
             frames[0].save("./test.gif", save_all=True, append_images=frames[1:], loop=0)
 
@@ -101,3 +139,4 @@ class IAgent(ABC):
         actions = tuple([hisss.UP if action == "up" else hisss.DOWN if action == "down" else hisss.LEFT if action == "left" else hisss.RIGHT])
 
         return (actions, img)
+    # endregion
