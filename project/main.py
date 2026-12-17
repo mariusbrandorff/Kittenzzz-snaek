@@ -3,7 +3,8 @@ import json
 
 from flask import Flask, request
 
-from gamestate import GameState
+from gamestate import GameStateBuilder
+from blackoutGamestate import BlackoutGameState
 from iAgent import IAgent
 from agent_based.agent import Agent
 from rule_based.agent import RuleBasedAgent
@@ -12,14 +13,14 @@ from rule_based.agent import RuleBasedAgent
 def main_agent(ns: Namespace) -> IAgent | None:
     if (ns.mode == "run"):
         print("Run agent")
-        return Agent()
+        return Agent(ns)
     else:
-        print("Train agent")
+        Agent(ns).train(ns.steps)
         return None # Just trained it
 
 def main_rule(ns: Namespace) -> IAgent:
     print("Rule run!")
-    return RuleBasedAgent()
+    return RuleBasedAgent(ns)
 
 def agent_args(parser: ArgumentParser):
     parser.set_defaults(func=main_agent)
@@ -29,6 +30,8 @@ def agent_args(parser: ArgumentParser):
     # Run
     run_parser = subparser.add_parser("run")
     run_parser.set_defaults(mode="run")
+
+    run_parser.add_argument("-m", "--model", type=str, default=None)
 
     ## Defaults
     run_parser.add_argument("-p", "--port", type=int, default=8000)
@@ -52,12 +55,19 @@ def rule_args(parser: ArgumentParser):
 
 def arg_parser() -> ArgumentParser:
     parser = ArgumentParser()
+
+    parser.add_argument("-b", "--blackout", action=BooleanOptionalAction, default=False)
     subparser = parser.add_subparsers(required=True)
     
     agent_args(subparser.add_parser("agent"))
     rule_args(subparser.add_parser("rule"))
     
     return parser
+
+def build_game_state(state: dict, blackout: bool):
+    if blackout:
+        return BlackoutGameState(state)
+    return GameStateBuilder(state).for_snake()
 
 def main(agent: IAgent, port: int, args: Namespace):
     print(agent, port)
@@ -74,18 +84,18 @@ def main(agent: IAgent, port: int, args: Namespace):
 
         @app.post("/start")
         def on_start():
-            game_state = GameState(request.get_json())
+            game_state = build_game_state(request.get_json(), args.blackout)
             agent.start(game_state)
             return "ok"
 
         @app.post("/move")
         def on_move():
-            game_state = GameState(request.get_json())
+            game_state = build_game_state(request.get_json(), args.blackout)
             return {"move": agent.move(game_state)}
 
         @app.post("/end")
         def on_end():
-            game_state = GameState(request.get_json())
+            game_state = build_game_state(request.get_json(), args.blackout)
             agent.end(game_state)
             return "ok"
 
