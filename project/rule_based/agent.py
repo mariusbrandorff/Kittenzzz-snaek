@@ -147,37 +147,68 @@ def battlesnake_move(state, iterations, rng: random.Random, horizon=20): #58
         print(f"move = {move}")
         return move
 
+def set_game_state(game: GameState):
+    def vector(v):
+        return {"x": v.x, "y": v.y}
+
+    def snake(snake):
+        return {
+            "id": snake.id,
+            "name": snake.name,
+            "health": snake.health,
+            "body": [vector(v) for v in snake.body],
+            "head": vector(snake.head),
+            "length": snake.length,
+        }
+
+    return {
+        "game": {
+            "id": game.id,
+            "ruleset": {
+                "settings": {}
+            }
+        },
+        "turn": game.turn,
+        "board": {
+            "width": game.board.width,
+            "height": game.board.height,
+            "food": [vector(v) for v in game.board.food],
+            "hazards": [vector(v) for v in game.board.hazards],
+            "snakes": [snake(s) for s in game.board.snakes],
+        },
+        "you": snake(game.you),
+    }
+
 class RuleBasedAgent(IAgent):
     def info(self) -> InfoReturn:
         info =  super().info()
         info.color = "#0FF"
         return info
     
-    def start_n(self, gamestate: GameState):
-        return super().start(gamestate)
-
     def move_n(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
         return battlesnake_move(
-            gamestate.raw_state, 
+            set_game_state(gamestate), 
             iterations=60, #160
             rng=random.Random()
-        )    
+        )
 
-    def end_n(self, gamestate: GameState):
-        return super().end(gamestate)
+    def move_b(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
+        pass
 
     def dry(self):
         return super().dry()
 
+    # end and start have to bee there even though they are not used
+    def start_n(self, gamestate: GameState):
+        #return super().start(gamestate)
+        pass
+
+    def end_n(self, gamestate: GameState):
+        #return super().end(gamestate)
+        pass
+
     def start_b(self, gamestate: GameState):
-            return super().start(gamestate)
-    
-    def move_b(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
-        return battlesnake_move(
-             gamestate.raw_state, 
-            iterations=60, #160
-            rng=random.Random()
-        )    
+        pass
     
     def end_b(self, gamestate: GameState):
-        return super().end(gamestate)
+        pass

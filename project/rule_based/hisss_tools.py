@@ -4,7 +4,7 @@ import json
 import numpy as np
 
 # HISSS order: up, right, down, left. All four moves are allowed, including collisions.
-MOVES = ("up", "right", "down", "left")
+MOVES = {0: "up", 1: "right", 2: "down", 3: "left"}
 DELTAS = ((0, 1), (1, 0), (0, -1), (-1, 0))
 
 def from_battlesnake(state):
@@ -57,6 +57,8 @@ def from_battlesnake(state):
     return game, our_player
 
 def advance(game, action, our_player, rng):
+    print("MOVES:", MOVES)
+    print("ACTION:", action, type(action))
     old_length = game.player_lengths()[our_player]
 
     actions = []

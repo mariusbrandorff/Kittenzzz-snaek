@@ -123,7 +123,7 @@ def IS_backpropagate(node: Node, value):
         current_node = current_node.parent
 
 def battlesnake_move(state, iterations, rng: random.Random, horizon=20): #58
-    
+    print(state["board"].keys())
     game, our_player = from_battlesnake(state)
     with closing(game):
         move = MOVES[ISMCTS(iterations, game, horizon, rng, our_player)]
@@ -161,9 +161,41 @@ def ISMCTS(n, game: BattleSnakeGame, horizon: int, rng, our_player,):
     if not root.children:
         return None
     
-    best_child = max(root.children, key=lambda c: c.visits)
+    best_child = max(root.children, key=lambda c: root.children[c].visits)
 
     return best_child
+
+def set_game_state(game: GameState):
+    def vector(v):
+        return {"x": v.x, "y": v.y}
+
+    def snake(snake):
+        return {
+            "id": snake.id,
+            "name": snake.name,
+            "health": snake.health,
+            "body": [vector(v) for v in snake.body],
+            "head": vector(snake.head),
+            "length": snake.length,
+        }
+
+    return {
+        "game": {
+            "id": game.id,
+            "ruleset": {
+                "settings": {}
+            }
+        },
+        "turn": game.turn,
+        "board": {
+            "width": game.board.width,
+            "height": game.board.height,
+            "food": [vector(v) for v in game.board.food],
+            "hazards": [vector(v) for v in game.board.hazards],
+            "snakes": [snake(s) for s in game.board.snakes],
+        },
+        "you": snake(game.you),
+    }
 
 class RuleBasedAgent(IAgent):
     def info(self) -> InfoReturn:
@@ -172,30 +204,37 @@ class RuleBasedAgent(IAgent):
         return info
     
     def start_n(self, gamestate: GameState):
-        return super().start(gamestate)
+        #return super().start(gamestate)
+        pass
 
     def move_n(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
         return battlesnake_move(
-            gamestate.raw_state, 
+            set_game_state(gamestate), 
             iterations=60, #160
             rng=random.Random()
         )    
 
     def end_n(self, gamestate: GameState):
-        return super().end(gamestate)
+        #return super().end(gamestate)
+        pass
 
     def dry(self):
         return super().dry()
 
     def start_b(self, gamestate: GameState):
-        return super().start(gamestate)
+        #return super().start(gamestate)
+        pass
 
     def move_b(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
+        """
         return battlesnake_move(
             gamestate.raw_state, 
             iterations=60, #160
             rng=random.Random()
-        )    
+        )  
+        """
+          
 
     def end_b(self, gamestate: GameState):
-        return super().end(gamestate)
+        #return super().end(gamestate)
+        pass
