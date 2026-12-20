@@ -1,6 +1,7 @@
 from argparse import Namespace
 import json
 import os
+from copy import copy
 from pathlib import Path
 import time
 from typing import Any, Literal, SupportsFloat
@@ -37,6 +38,7 @@ class Agent(IAgent):
 
     def __init__(self, ns):
         super().__init__(ns)
+        self.blackout_state: BlackoutGameState() | None = None
 
     def info(self) -> InfoReturn:
         info = super().info()
@@ -47,7 +49,7 @@ class Agent(IAgent):
     def start_n(self, gamestate):
         return super().start_n(gamestate)
     def start_b(self, gamestate):
-        return super().start_b(gamestate)
+        self.blackout_state = gamestate
 
     def move_n(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
         mv, _ = self.model.predict(prepare_observation(gamestate), deterministic=False)
@@ -55,20 +57,30 @@ class Agent(IAgent):
         return MOVES[int(mv)]
 
     def move_b(self, gamestate: BlackoutGameState):
-        return super().move_b(gamestate)
+        saved = self.blackout_state
+        if saved is None or saved.id != gamestate.id or saved.you.id != gamestate.you.id:
+            self.blackout_state = saved = gamestate
+        elif saved is not gamestate and gamestate.turn >= saved.turn:
+            saved.update(gamestate.state)
+        return self.predict_b(saved)
+
+    def predict_b(self, gamestate: BlackoutGameState):
+        observation = prepare_observation(gamestate)
+        mv, _ = self.model.predict(observation, deterministic=False)
+        return MOVES[int(mv)]
 
 
     def end_n(self, gamestate):
         return super().end_n(gamestate)
     def end_b(self, gamestate):
-        return super().end_b(gamestate)
+        self.blackout_state = None
 
 
     def dry(self):
         return super().dry()
 
-    def dry_step(self, game: BattleSnakeGame, gs: GameState | BlackoutGameState):
-        actions, img =  super().dry_step(game, gs)
+    def dry_step(self, game: BattleSnakeGame, gs: GameState | BlackoutGameState, view: BlackoutGameState | None = None) -> tuple[tuple[int], Image.Image]:
+        actions, img =  super().dry_step(game, gs, view)
         observation = prepare_observation(gs)
 
         new_img = Image.new("RGB", (img.width + 120, img.height))
@@ -119,7 +131,7 @@ Vec Env cpus: {threads - torch_threads}
         model = PPO("MlpPolicy", vec_env, n_steps=256, batch_size=batch_size, n_epochs=4,
                     gamma=0.99, ent_coef=0.01, verbose=0, device="cpu")
         model.set_logger(configure("./logs", ["stdout", "csv", "tensorboard"]))
-        
+
         end_setup = time.perf_counter()
 
         start_learn = time.perf_counter()
@@ -155,21 +167,21 @@ Learning time: {end_learn-start_learn}
                 if not os.path.exists(model_path) and not os.path.exists(model_path + ".zip"): raise Exception("Path specified does not exist")
             print(f"Loading model: {os.path.basename(model_path)}")
             return PPO.load(model_path)
- 
+
         models = sorted([(os.path.getctime(file), file) for file in Path(self.folder).rglob("*")], key=lambda x: x[0], reverse=True)
         if self.ns.blackout: models = [m for m in models if 'blackout' in m[1]]
         if len(models) == 0:
             raise Exception("No models found in models folder.")
 
         model = models[0]
-        
+
         print(f"Loading model: {os.path.basename(model[1])}")
         return PPO.load(model[1], device="cpu")
 
 class MultiAgentEnv(ParallelEnv):
     metadata = {"name": "battlesnake_v0"}
     ns: Namespace
-    
+
     game: BattleSnakeGame | None = None
     history: list[tuple[int, float, int, ]] = []
     steps: int = 0
@@ -206,7 +218,7 @@ class MultiAgentEnv(ParallelEnv):
             shape=(size,),
             dtype=np.float32
         )
-    
+
     def action_space(self, agent: Any) -> gym.Space:
         return spaces.Discrete(4)
 
@@ -233,7 +245,7 @@ class MultiAgentEnv(ParallelEnv):
             cfg.num_players = self.n_players
 
         self.game = BattleSnakeGame(cfg)
-        
+
         self.steps = 0
         self.agents = self.possible_agents.copy()
 
@@ -248,7 +260,7 @@ class MultiAgentEnv(ParallelEnv):
         # Error check
         if self.game is None:
             raise RuntimeError("Call reset() before step().")
-        
+
         # Require one action for each currently living snake.
         if set(actions) != set(self.agents):
             raise ValueError(f"Expected actions for {self.agents}, got {list(actions)}")
@@ -296,7 +308,6 @@ class MultiAgentEnv(ParallelEnv):
         # Dead agents and game over TODO: Revamp this
         game_over = self.game.is_terminal()
         truncated_game = self.steps >= self.max_cycles and not game_over
-        
         terminations = {
             agent: agent not in self.agents or game_over
             for agent in old_agents
@@ -327,18 +338,18 @@ class MultiAgentEnv(ParallelEnv):
                 agent: reset_observations[agent]
                 for agent in old_agents
             }
-        
+
         return observations, rewards, terminations, truncations, infos
-        
-    
+
+
     def close(self) -> None:
         if self.game is not None:
             self.game.close()
             self.game = None
-    
+
     def _snapshot(self):
-        # if self.ns.blackout:
-        #     return self._snapshot_blackout()
+        if self.ns.blackout:
+             return self._snapshot_blackout()
         if self.game is None:
             raise Exception("Game is None")
         gs_builder = GameStateBuilder(json.loads(hisss.to_battlesnake_json(self.game, 0, include_eliminated=True)))
@@ -348,16 +359,27 @@ class MultiAgentEnv(ParallelEnv):
     def _snapshot_blackout(self):
         if self.game is None:
             raise Exception("Game is None")
-        gs_builder = GameStateBuilder()
+        states = {}
+        for p in range(self.n_players):
+            previous = self._states.get(p)
+            if previous is not None and not self._alive[p]:
+                states[p] = previous
+                continue
+            raw = json.loads(hisss.to_battlesnake_json(self.game, p, include_eliminated=True))
+            if isinstance(previous, BlackoutGameState) and self.game.is_player_alive(p):
+                view = copy(previous)
+                view.update(raw)
+            else:
+                view = BlackoutGameState(raw)
+            states[p] = view
+        return states
 
 
     def _player_id(self, agent: str) -> int:
         return int(agent.removeprefix("player_"))
-    
     def _agent_state(self, player_id: int, gs_builder: GameStateBuilder):
 
         return gs_builder.for_snake(player_id)
-    
     def _reward_for(self, game: BattleSnakeGame, player_id: int, old_states: dict[int, GameState], old_alive: dict[int, bool], new_states: dict[int, GameState], new_alive: dict[int, bool]) -> float:
         # This will go -100 - 100 as an int, so no floating point math.
         score: int = 0

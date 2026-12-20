@@ -79,7 +79,65 @@ def prepare_observation_n(state: GameState):
 
 #region Blackout
 def prepare_observation_b(state: BlackoutGameState):
-    pass
+    board = state.board
+    you = state.you
+    x, y = you.head.x, you.head.y
+    width, height = board.width, board.height
+    board_size = width * height
+    enemies_alive = [s for s in board.snakes if s.id != you.id and s.elimination is None]
+
+    body = you.body if len(you.body) < you.length else you.body[:-1]
+    blocked = {segment for segment in body if segment is not None}
+    for snake in enemies_alive:
+        blocked.update(segment.value for segment in snake.body if segment is not None and segment.turn == state.turn)
+    heads = [s.head.value for s in enemies_alive if s.head is not None and s.head.turn == state.turn]
+    blocked.update(heads)
+    threatened = {Vector(head.x + dx, head.y + dy)
+                  for head in heads for dx, dy in DELTAS}
+
+    safety, flood = [], []
+    regions = []
+    for dx, dy in DELTAS:
+        move = Vector(x + dx, y + dy)
+        if not (0 <= move.x < width and 0 <= move.y < height) or move in blocked:
+            safety.append(1.0)
+            flood.append(0.0)
+            continue
+        safety.append(0.5 if move in threatened else 0.0)
+        region = next((r for r in regions if move in r), None)
+        if region is None:
+            region = floodfill(blocked, move, Vector(width, height))
+            regions.append(region)
+        flood.append(len(region) / board_size)
+
+    # Keep remembered positions for navigation and preserve the model input size.
+    def relative(point: Vector):
+        return ((point.x - x) / max(1, width - 1),
+                (point.y - y) / max(1, height - 1))
+
+    food_sorted = sorted((f.value for f in board.food if f is not None),
+                         key=you.head.distance)
+    foods = [coord for fruit in food_sorted[:3] for coord in relative(fruit)]
+    foods.extend([0.0] * (6 - len(foods)))
+
+    located = sorted((s for s in enemies_alive if s.head is not None),
+                     key=lambda s: you.head.distance(s.head.value))
+    enemies = []
+    for snake in located[:3]:
+        enemies.extend(relative(snake.head.value))
+        enemies.append(snake.health.value / 100 if snake.health is not None else 0.0)
+        enemies.append(snake.length.value / board_size if snake.length is not None else 0.0)
+    enemies.extend([0.0] * (12 - len(enemies)))
+
+    return np.array([
+        *safety,
+        *flood,
+        *foods,
+        *enemies,
+        you.health / 100,
+        you.length / board_size
+    ], dtype=np.float32)
+
 # endregion
 
 

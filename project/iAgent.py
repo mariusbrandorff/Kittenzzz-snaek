@@ -11,7 +11,6 @@ from hisss.cpp.lib import CPP_LIB
 from gamestate import GameState, GameStateBuilder
 from blackoutGamestate import BlackoutGameState
 
-
 IMG_WIDTH = 300
 IMG_HEIGHT = int(IMG_WIDTH * 1.4)
 
@@ -39,7 +38,7 @@ class IAgent(ABC):
 
     def start(self, gamestate: GameState | BlackoutGameState):
         return self.start_n(gamestate) if isinstance(gamestate, GameState) else self.start_b(gamestate)
-    
+
     def move(self, gamestate: GameState | BlackoutGameState):
         return self.move_n(gamestate) if isinstance(gamestate, GameState) else self.move_b(gamestate)
 
@@ -72,13 +71,12 @@ class IAgent(ABC):
     @abstractmethod
     def end_b(self, gamestate: BlackoutGameState):
         pass
-    
 
     # endregion
     # region Dry
     @abstractmethod
     def dry(self):
-        CPP_LIB.lib.set_seed(int("1") % 2**31 - 1) # THIS IS THE SEED, THE SEED IS 1
+        CPP_LIB.lib.set_seed(int("1") % 2 ** 31 - 1)  # THIS IS THE SEED, THE SEED IS 1
 
         config: hisss.BattleSnakeConfig
         if not self.ns.blackout:
@@ -86,12 +84,13 @@ class IAgent(ABC):
         else:
             config = hisss.restricted_standard_config()
             config.all_actions_legal = True
-        
+
         with closing(hisss.BattleSnakeGame(config)) as game:
             frames: list[Image.Image] = []
 
             b_info: list[list[Any]] = [[] for _ in game.players_alive()]
 
+            views: dict[int, BlackoutGameState] = {}
             while not game.is_terminal():
                 player_actions = []
                 images = []
@@ -103,16 +102,22 @@ class IAgent(ABC):
 
                     gs_builder = GameStateBuilder(bsJson)
                     gs = gs_builder.for_snake(sId)
-                    actions, img = self.dry_step(game, gs)
+                    if self.ns.blackout:
+                        if sId in views:
+                            views[sId].update(bsJson)
+                        else:
+                            views[sId] = BlackoutGameState(bsJson)
+                        actions, img = self.dry_step(game, gs, views[sId])
+                    else:
+                        actions, img = self.dry_step(game, gs)
                     images.append(img)
                     player_actions.append(actions[0])
                 game.step(tuple(player_actions))
                 im: Image = Image.blend(images[0], images[1], 1 / len(images))
                 if len(images) > 2:
-                    for imI in range(2, len(images)-1):
-                        im = Image.blend(im, images[imI], 1/ len(images))
-                        
-                    
+                    for imI in range(2, len(images) - 1):
+                        im = Image.blend(im, images[imI], 1 / len(images))
+
                 frames.append(im)
             _i = 0
             for i in b_info:
@@ -121,22 +126,27 @@ class IAgent(ABC):
 
             frames[0].save("./test.gif", save_all=True, append_images=frames[1:], loop=0)
 
-    def dry_step(self, game: hisss.BattleSnakeGame, gs: GameState):
-        
+    def _dry_move(self, view: BlackoutGameState):
+        return self.move_b(view)
+
+    def dry_step(self, game: hisss.BattleSnakeGame, gs: GameState,
+                 view: BlackoutGameState | None = None):
+
         img = Image.new("RGB", (IMG_WIDTH, IMG_HEIGHT))
         draw = ImageDraw.Draw(img)
-        
-        draw.text((5,5), f"Food: {len(gs.board.food)}")
+
+        draw.text((5, 5), f"Food: {len(gs.board.food)}")
         draw.text((5, 15), "Snakes:")
         si = 0
         for snake in gs.board.snakes:
-            draw.text((8,25 + si*10), f"{(snake.name)} ({snake.id}): Health: {snake.health}, Length: {snake.length}")
+            draw.text((8, 25 + si * 10), f"{(snake.name)} ({snake.id}): Health: {snake.health}, Length: {snake.length}")
 
         board_img = gs.draw(IMG_WIDTH, IMG_WIDTH)
         img.paste(board_img, (0, IMG_HEIGHT - IMG_WIDTH))
 
-        action = self.move(gs)
-        actions = tuple([hisss.UP if action == "up" else hisss.DOWN if action == "down" else hisss.LEFT if action == "left" else hisss.RIGHT])
+        action = self._dry_move(view) if view is not None else self.move(gs)
+        actions = tuple(
+            [hisss.UP if action == "up" else hisss.DOWN if action == "down" else hisss.LEFT if action == "left" else hisss.RIGHT])
 
         return (actions, img)
     # endregion

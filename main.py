@@ -15,7 +15,7 @@ import typing as typing
 from typing import Dict
 from agent import choose_move
 from gamestate import GameState
-from step_0_state_attributes import make_training_example
+
 
 # Step 1 enables recording; normal play and Step 4 do not write datasets.
 recording_enabled = True
@@ -24,9 +24,6 @@ recorded_rows = []
 
 def record_state(game_state: GameState, direction: str):
     """Store one example using the shared schema in step_0_state_attributes.py."""
-    recorded_rows.append(make_training_example(
-        game_state, direction, seed=recording_seed, label_source="rule_based_agent"
-    ))
 
 # info is called when you create your Battlesnake on play.battlesnake.com
 # and controls your Battlesnake's appearance

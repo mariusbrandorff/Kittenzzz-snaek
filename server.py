@@ -45,7 +45,7 @@ def create_app(handlers: typing.Dict):
 def run_server(handlers: typing.Dict):
     app = create_app(handlers)
     host = "0.0.0.0"
-    port = int(os.environ.get("PORT", "8000"))
+    port = int(os.environ.get("PORT", "8001"))
 
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
 
