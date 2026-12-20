@@ -73,38 +73,39 @@ class BlackoutGameState:
             snake.length = LastSeen(self.turn, snake.length) if snake.length is not None else None
             snake.head = LastSeen(self.turn, snake.head) if snake.head is not None else None
             snake.body = [LastSeen(self.turn, s) for s in snake.body if s is not None]
+            
+    def remember(value: T  | None, previous: LastSeen[T] | None) -> LastSeen[T] | None:
+        if value is not None:
+            return LastSeen(self.turn, value)
+        return previous
     
     def update(self, state: dict):
         """Updates the current gamestate with new info from request"""
-    
-        new_turn = state["turn"]
-        self.turn = new_turn
+        self.state = state
+        new_turn = self.turn = state["turn"]
         new_board = BoardState(state["board"])
         self.you = SnakeState(state["you"])
+        def retain(sighting):
+            return ( sighting.turn == new_turn or self.you.head.distance(sighting.value) > 5)
 
         old_snakes = {s.id: s for s in self.board.snakes}
-        old_fruits = {(f.value.x, f.value.y): f for f in self.board.food}
-        new_snakes = {s.id: s for s in new_board.snakes if s.elimination is None}
-        self.board.snakes = [s for s in self.board.snakes if s.id in new_snakes]
-        
-        for new_snake in new_snakes.values():
-            old_snake = old_snakes[new_snake.id]
-                
-            # Update health, head, body, length
-            old_snake.health = LastSeen(new_turn, new_snake.health) if new_snake.health is not None else old_snake.health
-            old_snake.head = LastSeen(new_turn, new_snake.head) if new_snake.head is not None else old_snake.head
-            seen = {(s.value.x, s.value.y) for s in new_snake.body if s is not None}
-            old_snake.body = [LastSeen(new_turn, segment) if segment is not None else None for segment in new_snake.body] + [segment for segment in old_snake.body if (segment.value.x, segment.value.y) not in seen]
-            # This length is sus, we cant trust it.
-            old_snake.length = LastSeen(new_turn, new_snake.length) if new_snake.length is not None else old_snake.length
-        
-        for new_fruit in new_board.food:
-            old_fruits[(new_fruit.x, new_fruit.y)] = LastSeen(new_turn, new_fruit)
-        self.board.food = list(old_fruits.values())
+        for snake in new_board.snakes:
+            old = old_snakes.get(snake.id)
+            snake.health = self.remember(snake.health, old.health if old is not None else None)
+            snake.length = self.remember(snake.length, old.length if old is not None else None)
+            snake.head = self.remember(snake.head, old.head if old is not None else None)
+            
+            visible = [segment for segment in snake.body if segment is not None]
+            seen = {(v.x, v.y) for v in visible}
+            # TODO: extract body memory into helper function to make code more readable
+            snake.body = [LastSeen(new_turn, v) for v in visible]
+            if old is not None:
+                snake.body.extend(segment for segment in old.body if segment is not None and retain(segment) and (segment.value.x, segment.value.y) not in seen)
 
-        # Cleanup
-        # Go over all things that WOULD be in current view area. If they aren't anymore remove them
-        self.board.food = [f for f in self.board.food if f.turn == new_turn or self.you.head.distance(f.value.x, f.value.y) > 5]
-        
-        for snake in self.board.snakes:
-            snake.body = [segment for segment in snake.body if segment.turn == new_turn or self.you.head.distance(segment.value.x, segment.value.y) > 5]
+        new_board.snakes = [s for s in new_board.snakes if s.elimination is None]
+        # TODO: extract fruit memory into helper function to make code more readable
+        fruits = {(f.value.x, f.value.y): f for f in self.board.food if f is not None and retain(f)}
+        for fruit in new_board.food:
+            fruits[(fruit.x, fruit.y)] = LastSeen(new_turn, fruit)
+        new_board.food = list(fruits.values())
+        self.board = new_board
