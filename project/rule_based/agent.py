@@ -153,18 +153,31 @@ class RuleBasedAgent(IAgent):
         info.color = "#0FF"
         return info
     
-    def start(self, gamestate: GameState):
+    def start_n(self, gamestate: GameState):
         return super().start(gamestate)
 
-    def move(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
+    def move_n(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
         return battlesnake_move(
             gamestate.raw_state, 
             iterations=60, #160
             rng=random.Random()
         )    
 
-    def end(self, gamestate: GameState):
+    def end_n(self, gamestate: GameState):
         return super().end(gamestate)
 
     def dry(self):
         return super().dry()
+
+    def start_b(self, gamestate: GameState):
+            return super().start(gamestate)
+    
+    def move_b(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
+        return battlesnake_move(
+             gamestate.raw_state, 
+            iterations=60, #160
+            rng=random.Random()
+        )    
+    
+    def end_b(self, gamestate: GameState):
+        return super().end(gamestate)
