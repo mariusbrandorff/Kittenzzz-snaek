@@ -250,8 +250,9 @@ class MultiAgentEnv(ParallelEnv):
         self.agents = self.possible_agents.copy()
 
         infos = {agent: {} for agent in self.agents}
-        self._states = self._snapshot()
+        self._states = {}
         self._alive = {p: True for p in range(self.n_players)}
+        self._states = self._snapshot()
         observations = {a: prepare_observation(self._states[self._player_id(a)]) for a in self.agents}
         return observations, infos
 
