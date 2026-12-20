@@ -73,6 +73,11 @@ class BlackoutGameState:
             snake.length = LastSeen(self.turn, snake.length) if snake.length is not None else None
             snake.head = LastSeen(self.turn, snake.head) if snake.head is not None else None
             snake.body = [LastSeen(self.turn, s) for s in snake.body if s is not None]
+            
+    def remember(value: T  | None, previous: LastSeen[T] | None) -> LastSeen[T] | None:
+        if value is not None:
+            return LastSeen(self.turn, value)
+        return previous
     
     def update(self, state: dict):
         """Updates the current gamestate with new info from request"""
@@ -86,18 +91,19 @@ class BlackoutGameState:
         old_snakes = {s.id: s for s in self.board.snakes}
         for snake in new_board.snakes:
             old = old_snakes.get(snake.id)
-            for attr in ("health", "length", "head"):
-                value = getattr(snake, attr)
-                sighting = LastSeen(new_turn, value) if value is not None else getattr(old, attr, None)
-                setattr(snake, attr, sighting)
-
+            snake.health = self.remember(snake.health, old.health if old is not None else None)
+            snake.length = self.remember(snake.length, old.length if old is not None else None)
+            snake.head = self.remember(snake.head, old.head if old is not None else None)
+            
             visible = [segment for segment in snake.body if segment is not None]
             seen = {(v.x, v.y) for v in visible}
+            # TODO: extract body memory into helper function to make code more readable
             snake.body = [LastSeen(new_turn, v) for v in visible]
             if old is not None:
                 snake.body.extend(segment for segment in old.body if segment is not None and retain(segment) and (segment.value.x, segment.value.y) not in seen)
 
         new_board.snakes = [s for s in new_board.snakes if s.elimination is None]
+        # TODO: extract fruit memory into helper function to make code more readable
         fruits = {(f.value.x, f.value.y): f for f in self.board.food if f is not None and retain(f)}
         for fruit in new_board.food:
             fruits[(fruit.x, fruit.y)] = LastSeen(new_turn, fruit)
