@@ -70,13 +70,13 @@ def run_tournament(ns: Namespace) -> None:
         players = ns.players
 
         # Play seed twice, swapping player positions.
-        game_seed = (ns.seed + game_number // 2) % (2**31 - 1)
+        game_seed = (ns.seed + game_number // players) % (2**31 - 1)
 
         random.seed(game_seed)
         np.random.seed(game_seed)
         torch.manual_seed(game_seed)
 
-        ppo_player = game_number % 2
+        ppo_player = game_number % players
         
         baseline_players = {
             player: BaseLineAgent(ns)
