@@ -27,5 +27,17 @@ Options:
 	-p --port			INT		The port to run the webserver on (default: 8000)
 ```
 
+## Tournament
+```text
+Arguments:
+	tournament		Can only be run in normal games, blackout not implemented
+Options:
+	--games			INT the amount of games to run
+	--max-turns		INT sets the turn limit per game
+	--seed			INT sets the seed
+	--stocahstic	BOOL to switch to agent being stochastic instead of deterministic
+	--players		2 or 4, choose between 2 or 4 players (default 4)
+
+```
 
 # TODO
