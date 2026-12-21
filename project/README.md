@@ -35,7 +35,7 @@ Options:
 	--games			INT the amount of games to run
 	--max-turns		INT sets the turn limit per game
 	--seed			INT sets the seed
-	--stocahstic	BOOL to switch to agent being stochastic instead of deterministic
+	--stochastic	BOOL to switch to agent being stochastic instead of deterministic
 	--players		2 or 4, choose between 2 or 4 players (default 4)
 
 ```
