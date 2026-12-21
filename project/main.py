@@ -88,7 +88,7 @@ def run_tournament(ns: Namespace) -> None:
 
         config = BattleSnakeConfig(
             num_actions=4,
-            num_players=2,
+            num_players=players,
             w=11,
             h=11,
             all_actions_legal=True,
