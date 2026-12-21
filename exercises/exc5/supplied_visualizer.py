@@ -4,7 +4,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from PIL import Image, ImageDraw, ImageFont
-import settings as cfg
+import exercises.settings as cfg
 
 
 def board_image(observation, title, subtitle='', reward=None):

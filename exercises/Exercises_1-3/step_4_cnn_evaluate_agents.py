@@ -9,7 +9,7 @@ import threading
 
 import pandas as pd
 from werkzeug.serving import make_server
-import cnn_config as config
+import exercises.cnn_config as config
 from step_0_cnn_state_attributes import BOARD_WIDTH, BOARD_HEIGHT
 from step_3_cnn_neural_agent import CNNAgent, cnn_create_app
 from previous_exercise_agent import cnn_load_previous_agent

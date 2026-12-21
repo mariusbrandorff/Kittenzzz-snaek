@@ -10,11 +10,11 @@ import threading
 import pandas as pd
 from werkzeug.serving import make_server
 
-import cnn_config as config
+import exercises.cnn_config as config
 from step_0_cnn_state_attributes import (
     BOARD_WIDTH, BOARD_HEIGHT, cnn_load_dataframe, cnn_make_training_example,
 )
-from server import create_app
+from exercises.server import create_app
 
 
 def cnn_record_games(games=10, data=None, seed=100, seconds=120):

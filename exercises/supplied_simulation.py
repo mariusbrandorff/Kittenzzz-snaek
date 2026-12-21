@@ -5,7 +5,7 @@ spawns are not generated. This is a short-horizon approximation to the engine.
 """
 from itertools import product
 import numpy as np
-from settings import ACTIONS, DELTAS
+from exercises.settings import ACTIONS, DELTAS
 
 
 def advance(state, action):

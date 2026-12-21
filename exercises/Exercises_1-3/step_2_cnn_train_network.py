@@ -8,7 +8,7 @@ import pandas as pd
 import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
-import cnn_config as config
+import exercises.cnn_config as config
 from step_0_cnn_state_attributes import (
     ACTIONS, CHANNELS, INPUT_SHAPE, ENCODING_VERSION, cnn_dataframe_to_tensors, cnn_load_dataframe,
 )

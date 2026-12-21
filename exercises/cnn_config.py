@@ -5,7 +5,7 @@ its decisions without requiring special recording code in the bot.
 """
 from pathlib import Path
 
-import main as RULE_BASED_AGENT  # Replace with your own module import.
+import exercises.main as RULE_BASED_AGENT  # Replace with your own module import.
 
 PROJECT_DIR = Path(__file__).resolve().parent
 ENGINE_PATH = PROJECT_DIR / 'battlesnake' / 'battlesnake.exe'

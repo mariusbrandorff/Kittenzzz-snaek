@@ -2,10 +2,10 @@
 import argparse
 import logging
 import torch
-import cnn_config as config
+import exercises.cnn_config as config
 from step_0_cnn_state_attributes import ACTIONS, CHANNELS, INPUT_SHAPE, ENCODING_VERSION, cnn_state_to_attributes
 from step_2_cnn_train_network import DirectionNetwork
-from server import create_app as starter_app
+from exercises.server import create_app as starter_app
 
 
 class CNNAgent:

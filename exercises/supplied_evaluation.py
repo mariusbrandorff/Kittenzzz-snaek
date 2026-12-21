@@ -4,9 +4,9 @@ import json
 import numpy as np
 import pandas as pd
 import torch
-import settings as cfg
-from supplied_pipeline import load_data, read_recording
-from supplied_simulation import uniform_paths, simulate
+import exercises.settings as cfg
+from exercises.supplied_pipeline import load_data, read_recording
+from exercises.supplied_simulation import uniform_paths, simulate
 
 
 def scores(probabilities, chosen, targets, row, actual_future):
@@ -35,9 +35,9 @@ def predict(kind, model_class, seed, observations, metadata):
 
 
 def main():
-    from step_2_actions_train_rnn import ActionRNN
-    from step_3_actions_train_lstm import ActionLSTM
-    from supplied_visualization import examples
+    from exercises.step_2_actions_train_rnn import ActionRNN
+    from exercises.step_3_actions_train_lstm import ActionLSTM
+    from exercises.supplied_visualization import examples
     parser = argparse.ArgumentParser()
     parser.add_argument('--seeds', type=int, nargs='+', default=[0])
     args = parser.parse_args()

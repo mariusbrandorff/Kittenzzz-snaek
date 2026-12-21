@@ -113,7 +113,7 @@ class IAgent(ABC):
                     images.append(img)
                     player_actions.append(actions[0])
                 game.step(tuple(player_actions))
-                im: Image = Image.blend(images[0], images[1], 1 / len(images))
+                im: Image = Image.blend(images[0], images[0], 1 / len(images))
                 if len(images) > 2:
                     for imI in range(2, len(images) - 1):
                         im = Image.blend(im, images[imI], 1 / len(images))

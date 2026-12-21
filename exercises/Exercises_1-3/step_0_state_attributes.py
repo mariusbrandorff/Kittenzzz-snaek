@@ -7,7 +7,7 @@ starting the simulator.
 """
 import copy
 from pathlib import Path
-from gamestate import GameState
+from exercises.gamestate import GameState
 
 import pandas as pd
 

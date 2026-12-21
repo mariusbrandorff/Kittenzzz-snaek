@@ -11,8 +11,8 @@ from torch.utils.data import DataLoader, TensorDataset
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import settings as cfg
-from supplied_simulation import advance
+import exercises.settings as cfg
+from exercises.supplied_simulation import advance
 
 
 def fingerprint(path):

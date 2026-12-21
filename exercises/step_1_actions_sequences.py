@@ -16,5 +16,5 @@ def student_make_example(features, actions, t, history, future):
     return past, prediction
 
 if __name__ == '__main__':
-    from supplied_pipeline import prepare
+    from exercises.supplied_pipeline import prepare
     prepare(student_make_example)

@@ -6,8 +6,8 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Rectangle
 from PIL import Image
-import settings as cfg
-from supplied_simulation import simulate, sample_sequences
+import exercises.settings as cfg
+from exercises.supplied_simulation import simulate, sample_sequences
 
 CMAP = LinearSegmentedColormap.from_list('probability', ['#142438', '#268899', '#ffe193'])
 NAMES = ['Uniform paths', 'RNN', 'LSTM', 'Recorded future']

@@ -8,7 +8,7 @@ import argparse
 import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import numpy as np
-import settings as cfg
+import exercises.settings as cfg
 from step_1_q_state import encode_state
 from step_2_q_choose_action import choose_action
 from supplied_experiment import load_table

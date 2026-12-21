@@ -10,8 +10,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-import cnn_config as config
-from gamestate import GameState, Vector
+import exercises.cnn_config as config
+from exercises.gamestate import GameState, Vector
 
 ACTIONS = ['up', 'down', 'left', 'right']
 BOARD_WIDTH = BOARD_HEIGHT = 11

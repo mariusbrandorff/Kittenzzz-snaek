@@ -7,7 +7,7 @@ import torch
 from flask import Flask, request
 from step_0_state_attributes import ACTIONS, INPUT_COLUMNS, state_to_attributes
 from step_2_train_network import DirectionNetwork
-from gamestate import GameState
+from exercises.gamestate import GameState
 
 class NeuralAgent:
     def __init__(self, model_path):

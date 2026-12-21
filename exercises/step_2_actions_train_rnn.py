@@ -32,5 +32,5 @@ class StudentRNN(nn.Module):
 ActionRNN = StudentRNN
 
 if __name__ == '__main__':
-    from supplied_pipeline import train_cli
+    from exercises.supplied_pipeline import train_cli
     train_cli('rnn', ActionRNN)

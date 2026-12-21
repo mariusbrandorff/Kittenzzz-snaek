@@ -6,7 +6,7 @@ hazards, and a time limit. reset/step use a Gymnasium-like API without dependenc
 """
 import copy
 import numpy as np
-import settings as cfg
+import exercises.settings as cfg
 
 
 def safe_directions(observation):

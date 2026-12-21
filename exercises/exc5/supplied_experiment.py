@@ -4,7 +4,7 @@ import csv
 import json
 import time
 import numpy as np
-import settings as cfg
+import exercises.settings as cfg
 from supplied_environment import SoloBattlesnake
 from supplied_visualizer import animate_runs, board_image, training_plot
 

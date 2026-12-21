@@ -13,8 +13,8 @@
 import random
 import typing as typing
 from typing import Dict
-from agent import choose_move
-from gamestate import GameState
+from exercises.agent import choose_move
+from exercises.gamestate import GameState
 
 
 # Step 1 enables recording; normal play and Step 4 do not write datasets.
@@ -64,6 +64,6 @@ def move(game_state: GameState) -> Dict:
 
 # Start server when `python main.py` is run
 if __name__ == "__main__":
-    from server import run_server
+    from exercises.server import run_server
 
     run_server({"info": info, "start": start, "move": move, "end": end})

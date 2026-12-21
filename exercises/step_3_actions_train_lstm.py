@@ -29,5 +29,5 @@ class StudentLSTM(nn.Module):
 ActionLSTM = StudentLSTM
 
 if __name__ == '__main__':
-    from supplied_pipeline import train_cli
+    from exercises.supplied_pipeline import train_cli
     train_cli('lstm', ActionLSTM)

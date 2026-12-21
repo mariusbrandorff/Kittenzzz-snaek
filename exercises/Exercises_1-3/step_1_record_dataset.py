@@ -14,9 +14,9 @@ import threading
 import pandas as pd
 from werkzeug.serving import make_server
 
-import main as agent
+import exercises.main as agent
 from step_0_state_attributes import load_dataframe
-from server import create_app
+from exercises.server import create_app
 
 
 def record_games(games=10, data="data/rule_moves.json", engine="battlesnake/battlesnake.exe",
