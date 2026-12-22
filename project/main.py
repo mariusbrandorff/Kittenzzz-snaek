@@ -7,8 +7,8 @@ from gamestate import GameStateBuilder
 from blackoutGamestate import BlackoutGameState
 from iAgent import IAgent
 from agent_based.agent import Agent
-from rule_based.SOISMCTS import RuleBasedAgent
-#from rule_based.agent import RuleBasedAgent
+#from rule_based.SOISMCTS import RuleBasedAgent
+from rule_based.agent import RuleBasedAgent
 
 
 def main_agent(ns: Namespace) -> IAgent | None:

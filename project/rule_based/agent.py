@@ -8,6 +8,7 @@ from contextlib import closing
 
 from typing import Literal
 from gamestate import GameState
+from blackoutGamestate import BlackoutGameState, LastSeen
 from iAgent import IAgent, InfoReturn
 
 from hisss import BattleSnakeGame
@@ -147,18 +148,28 @@ def battlesnake_move(state, iterations, rng: random.Random, horizon=20): #58
         print(f"move = {move}")
         return move
 
-def set_game_state(game: GameState):
+def set_game_state(game: GameState | BlackoutGameState):
     def vector(v):
+        if isinstance(v, LastSeen):
+            v = v.value
+        if v is None:
+            return None
+        
         return {"x": v.x, "y": v.y}
 
     def snake(snake):
+        def unwrap(value):
+            if isinstance(value, LastSeen):
+                return value.value
+            return value
+        
         return {
             "id": snake.id,
             "name": snake.name,
-            "health": snake.health,
+            "health": unwrap(snake.health),
             "body": [vector(v) for v in snake.body],
             "head": vector(snake.head),
-            "length": snake.length,
+            "length": unwrap(snake.length),
         }
 
     return {
@@ -193,7 +204,12 @@ class RuleBasedAgent(IAgent):
         )
 
     def move_b(self, gamestate: GameState) -> Literal['up'] | Literal['right'] | Literal['down'] | Literal['left']:
-        pass
+        return battlesnake_move(
+                set_game_state(gamestate), 
+                iterations=60, #160
+                rng=random.Random()
+            )
+        
 
     def dry(self):
         return super().dry()
