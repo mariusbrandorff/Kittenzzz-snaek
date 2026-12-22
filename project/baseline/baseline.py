@@ -68,7 +68,6 @@ def safe_move(game_state: GameState):
             safe_moves.append(move)
 
     if len(safe_moves) == 0:
-        # print(f"MOVE {game_state.turn}: No safe moves detected! Imma KMS")
         return "down"
 
     # Choose a random move from the safe ones
