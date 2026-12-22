@@ -57,17 +57,18 @@ def from_battlesnake(state):
     return game, our_player
 
 def advance(game, action, our_player, rng):
-    print("MOVES:", MOVES)
-    print("ACTION:", action, type(action))
     old_length = game.player_lengths()[our_player]
 
     actions = []
 
-    for player in range(game.cfg.num_players):
+    # For-loop changes from for player in range(game.cfg.num_players)
+    # as this would result in eg actions=[1, 2, 4] but steps only expects two values as game.players_at_turn() == 2
+    # (see .venv\Lib\site-packages\hisss\game\battlesnake.py line 322)
+    for player in game.players_at_turn():
         if player == our_player:
             actions.append(int(action))
         else:
-            legal = rollout_moves(game, our_player)
+            legal = game.available_actions(player)
             if not legal:
                 actions.append(0)
             else:
