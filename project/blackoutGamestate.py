@@ -74,7 +74,7 @@ class BlackoutGameState:
             snake.head = LastSeen(self.turn, snake.head) if snake.head is not None else None
             snake.body = [LastSeen(self.turn, s) for s in snake.body if s is not None]
             
-    def remember(value: T  | None, previous: LastSeen[T] | None) -> LastSeen[T] | None:
+    def remember(self,value: T  | None, previous: LastSeen[T] | None) -> LastSeen[T] | None:
         if value is not None:
             return LastSeen(self.turn, value)
         return previous
