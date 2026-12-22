@@ -32,11 +32,6 @@ def main_rule(ns: Namespace) -> IAgent:
     return RuleBasedAgent(ns)
 
 def run_tournament(ns: Namespace) -> None:
-    if ns.blackout:
-        raise ValueError(
-            "Tournament mode currently supports standard games only."
-        )
-
     if ns.games <= 0:
         raise ValueError("Number of games must be positive.")
 
@@ -89,10 +84,13 @@ def run_tournament(ns: Namespace) -> None:
         config = BattleSnakeConfig(
             num_actions=4,
             num_players=players,
-            w=11,
-            h=11,
+            w=15 if ns.blackout else 11,
+            h=15 if ns.blackout else 11,
             all_actions_legal=True,
+            view_radius=5 if ns.blackout else None,
         )
+        if ns.blackout:
+            config.ec = hisss.restricted_standard_config().ec
 
         game = BattleSnakeGame(config)
         turns = 0
