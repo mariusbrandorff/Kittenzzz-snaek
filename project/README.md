@@ -25,6 +25,7 @@ Options:
 	-d --dry			BOOL	Whether to run as dry and export a gif
 	-i --iterations	    INT		Iterations? (default: 64)
 	-p --port			INT		The port to run the webserver on (default: 8000)
+	-v --version		STR		Which version of the rule based agent to run. Chose "mcts" or "soismcts"
 ```
 
 

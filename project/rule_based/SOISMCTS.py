@@ -13,7 +13,8 @@ from blackoutGamestate import BlackoutGameState, LastSeen
 from iAgent import IAgent, InfoReturn
 
 from hisss import BattleSnakeGame
-from rule_based.hisss_tools import advance, rollout_moves, MOVES, from_battlesnake
+from rule_based.hisss_tools import advance, MOVES, from_battlesnake
+from rule_based.rule_parent import set_game_state
 
 @dataclass
 # Search tree
@@ -61,10 +62,6 @@ def select(root: Node, game: BattleSnakeGame, horizon: int, our_player, rng: ran
     while (not game_terminal()) and not reached_horizon():
             legal = MOVES # changed from rollout_moves as all actions are legal but not all are safe
 
-            #for action in legal:
-            #    if action in node.children:
-            #        node.children[action].availability += 1
-
             #nonexpanded legal actions
             untried = [a for a in legal if a not in node.children]
 
@@ -82,7 +79,6 @@ def select(root: Node, game: BattleSnakeGame, horizon: int, our_player, rng: ran
             prefix += rewards
         
     return node, prefix
-    #return node, 0
 
 def expand(node: Node, game: BattleSnakeGame, horizon: int, rng: random.Random, our_player) -> tuple[Node, float]:
     if game.is_terminal() or node.depth >= horizon:
@@ -109,7 +105,6 @@ def expand(node: Node, game: BattleSnakeGame, horizon: int, rng: random.Random, 
     rewards, _, _ = advance(game, action, our_player, rng)
 
     return new_node, rewards
-    #return new_node, 0
 
 def backpropagate(node: Node, value):
     current_node = node
@@ -124,7 +119,6 @@ def backpropagate(node: Node, value):
         current_node = current_node.parent
 
 def battlesnake_move(state, iterations, rng: random.Random, isBlackout: bool, horizon=40, memory=None): #58
-    #print(state["board"].keys())
     game, our_player = from_battlesnake(state)
     with closing(game):
         move = MOVES[SO_ISMCTS(iterations, game, horizon, rng, our_player, isBlackout, memory)]
@@ -155,7 +149,6 @@ def SO_ISMCTS(n, game, horizon: int, rng, our_player, isBlackout: bool, memory=N
         total_reward = (determinization_prefix + determinization_reward + rollout_reward)
         
         backpropagate(node, total_reward)
-        #backpropagate(node, rollout_reward)
 
     if not root.children:
         return None
@@ -200,49 +193,7 @@ def deteminized_game(memory, rng):
 
     return game
 
-def set_game_state(game: GameState | BlackoutGameState):
-    def vector(v):
-        if isinstance(v, LastSeen):
-            v = v.value
-        if v is None:
-            return None
-        
-        return {"x": v.x, "y": v.y}
-
-    def snake(snake):
-        def unwrap(value):
-            if isinstance(value, LastSeen):
-                return value.value
-            return value
-        
-        return {
-            "id": snake.id,
-            "name": snake.name,
-            "health": unwrap(snake.health),
-            "body": [vector(v) for v in snake.body],
-            "head": vector(snake.head),
-            "length": unwrap(snake.length),
-        }
-
-    return {
-        "game": {
-            "id": game.id,
-            "ruleset": {
-                "settings": {}
-            }
-        },
-        "turn": game.turn,
-        "board": {
-            "width": game.board.width,
-            "height": game.board.height,
-            "food": [vector(v) for v in game.board.food],
-            "hazards": [vector(v) for v in game.board.hazards],
-            "snakes": [snake(s) for s in game.board.snakes],
-        },
-        "you": snake(game.you),
-    }
-
-class RuleBasedAgent(IAgent):
+class SOISMCTSAgent(IAgent):
     def info(self) -> InfoReturn:
         info =  super().info()
         info.color = "#0FF"

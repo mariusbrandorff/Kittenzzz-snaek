@@ -7,7 +7,7 @@ from gamestate import GameStateBuilder
 from blackoutGamestate import BlackoutGameState
 from iAgent import IAgent
 from agent_based.agent import Agent
-#from rule_based.SOISMCTS import RuleBasedAgent
+from rule_based.SOISMCTS import SOISMCTSAgent
 from rule_based.agent import RuleBasedAgent
 
 
@@ -20,8 +20,14 @@ def main_agent(ns: Namespace) -> IAgent | None:
         return None # Just trained it
 
 def main_rule(ns: Namespace) -> IAgent:
-    print("Rule run!")
-    return RuleBasedAgent(ns)
+    if ns.version == "mcts":
+        print("run MCTS")
+        return RuleBasedAgent(ns)
+    elif ns.version == "soismcts":
+        print("run SO-ISMCTS")
+        return SOISMCTSAgent(ns)
+    else:
+        raise ValueError(f"Unknown rule version: {ns.version}")
 
 def agent_args(parser: ArgumentParser):
     parser.set_defaults(func=main_agent)
@@ -49,6 +55,7 @@ def rule_args(parser: ArgumentParser):
     parser.set_defaults(func=main_rule)
 
     parser.add_argument("-i", "--iterations", type=int, default=64)
+    parser.add_argument("-v", "--version", type=str, choices=["mcts", "soismcts"], default="mcts")
 
     # Defaults
     parser.add_argument("-p", "--port", type=int, default=8000)
