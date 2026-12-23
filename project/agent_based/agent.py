@@ -197,8 +197,8 @@ class MultiAgentEnv(ParallelEnv):
         self.render_mode = None
         self.ns = ns
 
-        self.w = w
-        self.h = h
+        self.w = w if not ns.blackout else 15
+        self.h = h if not ns.blackout else 15
         self.n_players = n_players
         self.max_cycles = max_cycles
 
