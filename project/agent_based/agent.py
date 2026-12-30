@@ -106,12 +106,18 @@ class Agent(IAgent):
         torch_threads = 2
 
         batch_size = 256
+
+        gamma = float(os.environ.get("GAMMA", "0.99"))
+        learning_rate = float(os.environ.get("LEARNING_RATE") or 0.0003)
+
         print(f"""
 -----------------------
 Training Model
 Steps: {steps}
 Torch threads: {torch_threads}
 Vec Env cpus: {threads - torch_threads}
+Gamma: {gamma}
+Learning rate: {learning_rate}
 -----------------------
 """)
 
@@ -128,8 +134,20 @@ Vec Env cpus: {threads - torch_threads}
         )
         vec_env = VecMonitor(vec_env)
 
-        model = PPO("MlpPolicy", vec_env, n_steps=256, batch_size=batch_size, n_epochs=4,
-                    gamma=0.99, ent_coef=0.01, verbose=0, device="cpu")
+
+
+        model = PPO(
+            "MlpPolicy",
+            vec_env,
+            n_steps=256,
+            batch_size=batch_size,
+            n_epochs=4,
+            gamma=gamma,
+            learning_rate=learning_rate,
+            ent_coef=0.01,
+            verbose=0,
+            device="cpu"
+        )
         model.set_logger(configure("./logs", ["stdout", "csv", "tensorboard"]))
 
         end_setup = time.perf_counter()
@@ -151,7 +169,15 @@ Learning time: {end_learn-start_learn}
     folder = "./models"
 
     def save_model(self, model: PPO):
-        model_name = f"{self.ns.steps}-{time.time()}"
+        model_name: str
+        if self.ns.model is not None:
+            _dir, _ = os.path.split(self.ns.model)
+            if os.path.isabs(self.ns.model) or _dir:
+                model.save(self.ns.model)
+                return
+            model_name = self.ns.model
+        else:
+            model_name = f"{self.ns.steps}-{time.time()}"
 
         if self.ns.blackout: model_name = "blackout-" + model_name
 
@@ -197,8 +223,8 @@ class MultiAgentEnv(ParallelEnv):
         self.render_mode = None
         self.ns = ns
 
-        self.w = w
-        self.h = h
+        self.w = w if not ns.blackout else 15
+        self.h = h if not ns.blackout else 15
         self.n_players = n_players
         self.max_cycles = max_cycles
 

@@ -17,21 +17,21 @@ class _BaselineBoard:
         return getattr(self._board, name)
 
     def MapDanger(self) -> np.ndarray:
-        danger_map = np.zeros((self.width, self.height), dtype=float)
-        mapped = [[MapType.EMPTY for _ in range(self.width)] for _ in range(self.height)]
+        danger_map = np.zeros((self._board.width, self._board.height), dtype=float)
+        mapped = [[MapType.EMPTY for _ in range(self._board.width)] for _ in range(self._board.height)]
 
-        for food in self.food:
+        for food in self._board.food:
             mapped[food.y][food.x] = MapType.FOOD
-        for hazard in self.hazards:
+        for hazard in self._board.hazards:
             mapped[hazard.y][hazard.x] = MapType.HAZARD
-        for snake in self.snakes:
+        for snake in self._board.snakes:
             if snake.id != self._you.id:
-                mapped[snake.head.y][snake.head.x] = MapType.SNAKE_HEAD
+                mapped[min(0, max(snake.head.y, self._board.height))][min(0, max(snake.head.x, self._board.width))] = MapType.SNAKE_HEAD
             for segment in snake.body[1:]:
                 mapped[segment.y][segment.x] = MapType.SNAKE_BODY
 
-        for x in range(self.height):
-            for y in range(self.width):
+        for x in range(self._board.height):
+            for y in range(self._board.width):
                 map_type = mapped[y][x]
                 if map_type in (MapType.SNAKE_HEAD, MapType.SNAKE_BODY, MapType.HAZARD):
                     danger_map[y][x] = 1
