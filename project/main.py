@@ -192,6 +192,7 @@ def run_tournament(ns: Namespace) -> None:
 
 def agent_args(parser: ArgumentParser):
     parser.set_defaults(func=main_agent)
+    parser.add_argument("-m", "--model", type=str, default=None)
 
     subparser = parser.add_subparsers(title="modes", required=True)
 
@@ -199,7 +200,6 @@ def agent_args(parser: ArgumentParser):
     run_parser = subparser.add_parser("run")
     run_parser.set_defaults(mode="run")
 
-    run_parser.add_argument("-m", "--model", type=str, default=None)
     # Defaults
     run_parser.add_argument("-p", "--port", type=int, default=8000)
     run_parser.add_argument("-d", "--dry", action=BooleanOptionalAction, default=False)
